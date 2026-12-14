@@ -12,6 +12,8 @@
 - `knowledge.js` — база знаний с источниками
 - `avatar.js` — мультяшный аватар тренера
 - `config.js` — Telegram ID владельца (закрывает доступ остальным)
+- `icons.js` — набор SVG-иконок
+- `PRODUCT.md` — описание продукта для дизайн-работ
 
 ## Локальный запуск
 
@@ -21,4 +23,4 @@ python3 -m http.server 8765
 
 ## Атрибуция
 
-Иллюстрации упражнений — [Everkinetic](https://github.com/everkinetic/data), лицензия [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Загружаются с jsDelivr, в репозитории не хранятся.
+Иллюстрации упражнений — 3D-рендеры из [open-exercise-illustrations](https://github.com/hitmanrepo/open-exercise-illustrations), лицензия CC0. Загружаются с jsDelivr, в репозитории не хранятся.

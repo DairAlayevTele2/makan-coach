@@ -1,5 +1,7 @@
 // Мультяшный тренер Макан — SVG с тремя эмоциями: 'chill', 'hype', 'serious'
+let seq = 0;
 export function avatar(mood = 'chill', size = 96) {
+  const id = `av${++seq}`;
   const mouths = {
     chill: '<path d="M86 142 Q100 150 116 140" stroke="#5a2e22" stroke-width="4" fill="none" stroke-linecap="round"/>',
     hype: '<path d="M84 138 Q100 158 118 138 Z" fill="#5a2e22"/><path d="M89 140 Q100 146 113 140" fill="#fff"/>',
@@ -11,9 +13,10 @@ export function avatar(mood = 'chill', size = 96) {
     serious: '<path d="M68 92 Q82 95 93 99" /><path d="M109 99 Q120 95 134 92" />',
   };
   return `<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 200 200" role="img" aria-label="Макан">
-  <defs><clipPath id="c"><circle cx="100" cy="100" r="100"/></clipPath></defs>
-  <g clip-path="url(#c)">
-    <rect width="200" height="200" fill="#e8323c"/>
+  <defs><clipPath id="${id}c"><circle cx="100" cy="100" r="100"/></clipPath>
+    <radialGradient id="${id}g" cx="30%" cy="20%" r="90%"><stop offset="0" stop-color="#ff6a5c"/><stop offset=".55" stop-color="#e0262e"/><stop offset="1" stop-color="#5b0d1d"/></radialGradient></defs>
+  <g clip-path="url(#${id}c)">
+    <rect width="200" height="200" fill="url(#${id}g)"/>
     <path d="M0 200 Q20 168 100 166 Q180 168 200 200Z" fill="#141414"/>
     <rect x="84" y="148" width="32" height="26" fill="#d9a37c"/>
     <path d="M70 176 Q100 196 130 176" stroke="#cfd3d8" stroke-width="4" fill="none" stroke-dasharray="5 3"/>

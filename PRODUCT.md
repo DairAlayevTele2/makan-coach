@@ -1,0 +1,47 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+One person: the owner (Telegram ID in `config.js`). Trains at Invictus GO (Almaty). Opens the app on a phone inside Telegram, mostly in the gym between sets — glancing at the plan, logging weight and reps, watching the rest timer, often one-handed and sweaty. At home logs food, water and body weight.
+
+## Product Purpose
+
+A personal coach that builds an evidence-based program from the machines in the owner's gym, logs every set, suggests the next weight (double progression), runs a 6-week cycle with a deload, tracks body weight, goals and nutrition, and explains the reasoning in a knowledge base. Success: training is logged every session without friction and the numbers go up.
+
+## Positioning
+
+A coach that knows this exact gym (each exercise names the real machine: Technogym, Booty Builder, Invictus lever machines) and speaks as Makan — a cartoon trainer persona styled after the rapper MACAN, informal Russian, "брат" tone. Personal use only; not published as an official MACAN product.
+
+## Operating Context
+
+Telegram Mini App (WebApp SDK: theme, haptics, CloudStorage). Hosted on GitHub Pages as static files. Gym lighting is dim with blue LEDs; phone held at arm's length between sets.
+
+## Capabilities and Constraints
+
+- Screens: Сегодня, Программа, Прогресс, Питание, Знания, Профиль; active workout mode; modals for technique and knowledge articles.
+- Static HTML + ES modules, no build step, no framework. Data in Telegram CloudStorage (chunked) with localStorage copy.
+- Exercise images: 3D renders (start/end frames, dark studio) from hitmanrepo/open-exercise-illustrations (CC0), hotlinked via jsDelivr at a pinned commit.
+- All UI copy in Russian.
+
+## Brand Commitments
+
+- Makan persona and voice: short informal lines, "брат", no song lyrics.
+- Owner pinned the visual reference: modern Apple / Tesla app feel, bento grids, liquid glass.
+
+## Evidence on Hand
+
+- Exercise library and gym machine catalog in `data.js`, technique in `technique.js`, research summaries with sources in `knowledge.js`.
+- No real photos of the owner or the gym are shipped; do not add them.
+
+## Product Principles
+
+1. Logging a set must take one tap and work one-handed.
+2. The next action (start workout, next set) is always obvious.
+3. Numbers are the hero: weights, reps, progress — readable at arm's length.
+4. Science is applied quietly in the program and explained on demand, never as noise.
