@@ -114,6 +114,38 @@ a { color: #5aa9ff; text-decoration: none; cursor: pointer; }
 .ex-strip::-webkit-scrollbar { display: none; }
 .ex-strip img { width: 64px; height: 64px; object-fit: cover; background: #111116; border-radius: 14px; flex: none; box-shadow: inset 0 0 0 1px var(--line); }
 
+/* заполненные плитки: цветная заливка + 3D-рендер.
+   Фон рендера почти чёрный, поэтому screen оставляет фигуру, а чёрное заменяет цветом плитки */
+.tile.fill { --c0: #2a0a08; --c1: #7a1a14; isolation: isolate; min-height: 176px;
+  background: radial-gradient(120% 90% at 85% 20%, var(--c1), var(--c0) 70%); }
+.tile.fill.blue { --c0: #061327; --c1: #13427e; }
+.tile.fill.amber { --c0: #221503; --c1: #7a4b08; }
+.tile.fill.green { --c0: #06190c; --c1: #146a32; }
+.tile.fill > * { position: relative; z-index: 2; }
+.tile.fill > .t-img { position: absolute; z-index: 0; right: -18%; bottom: 0; height: 100%; width: auto; max-width: none;
+  mix-blend-mode: screen; opacity: .92; pointer-events: none; user-select: none;
+  /* у рендера фон не идеально чёрный — гасим края, чтобы не было видно прямоугольника */
+  -webkit-mask-image: radial-gradient(60% 62% at 50% 46%, #000 60%, transparent 100%); mask-image: radial-gradient(60% 62% at 50% 46%, #000 60%, transparent 100%); }
+.tile.fill::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(100deg, var(--c0) 8%, transparent 62%), linear-gradient(0deg, var(--c0), transparent 42%); }
+.tile.fill::before { z-index: 1; }
+.tile.fill .t-head { color: rgba(255, 255, 255, .86); }
+.tile.fill .t-foot, .tile.fill .num small { color: rgba(255, 255, 255, .7); }
+.tile.fill .bar { background: rgba(255, 255, 255, .16); }
+.tile.fill .week i { color: rgba(255, 255, 255, .62); }
+.tile.fill .week i::after { background: rgba(255, 255, 255, .14); }
+.tile.fill .week i.done::after { background: #fff; }
+.tile.fill .week i.now { color: #fff; }
+.tile.fill.tap:active { background: radial-gradient(120% 90% at 85% 20%, var(--c1), var(--c0) 70%); filter: brightness(1.12); }
+.hero-tile.fill { min-height: 300px; background: radial-gradient(100% 120% at 90% 10%, #b3261e, #3a0c09 62%, #1c0605); }
+.hero-tile.fill > .t-img { right: -6%; height: 78%; top: 0; bottom: auto; }
+.hero-tile.fill::after { background: linear-gradient(100deg, #2a0807 12%, transparent 60%), linear-gradient(0deg, #1c0605 30%, transparent 62%); }
+.hero-tile.fill .head-gap { flex: 1; min-height: 40px; }
+.hero-tile.fill .btn { background: #fff; color: #1c0605; }
+.hero-tile.fill .pill { background: rgba(255, 255, 255, .14); }
+.hero-tile.fill .pill .ic { color: rgba(255, 255, 255, .75); }
+.hero-tile.fill .pill.red { background: rgba(255, 255, 255, .92); color: #b3261e; }
+
 /* неделя */
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: auto; }
 .week i { font-style: normal; display: grid; justify-items: center; gap: 6px; font-size: 11px; color: var(--tx3); font-weight: 600; }

@@ -66,6 +66,8 @@ const exById = (id) => EXERCISES.find((e) => e.id === id);
 // 3D-рендеры упражнений из open-exercise-illustrations (CC0), зафиксированы на коммите; кадр 0 — старт, 1 — финиш
 const IMG = 'https://cdn.jsdelivr.net/gh/hitmanrepo/open-exercise-illustrations@2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/';
 const img = (ex, frame = 0) => `${IMG}${ex.img}/${frame ? 'end' : 'start'}.webp`;
+// фоновый рендер для заполненной плитки бенто
+const art = (slug, frame = 'end') => `<img class="t-img" src="${IMG}${slug}/${frame}.webp" alt="" loading="lazy">`;
 const e1rm = (w, r) => w * (1 + r / 30);
 const fmt = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',');
 const daysAgo = (iso) => Math.round((new Date(today() + 'T00:00') - new Date(iso + 'T00:00')) / 864e5);
@@ -286,29 +288,31 @@ function viewToday() {
   return `<header class="top"><div class="grow"><h1 class="large">Салам, ${esc(S.profile.name)}</h1><p class="date">${date}</p></div></header>
   ${coach(g.text, g.mood)}
   <div class="bento">
-    <div class="tile hero-tile span2">
+    <div class="tile hero-tile span2 fill">
+      ${art(exById(day.items[0].ex).img)}
       <div class="row between"><div class="title">${esc(day.title)}</div><span class="pill red">Следующая</span></div>
       <div class="meta"><span class="pill">${icon('program')}${day.items.length} упр.</span><span class="pill">${icon('timer')}~${workoutMinutes(day)} мин</span>
         <span class="pill ${cw === 6 ? 'blue' : ''}">${cw === 6 ? 'Разгрузка' : `Неделя ${cw}/6`}</span></div>
-      <div class="ex-strip">${day.items.map((i) => `<img src="${img(exById(i.ex))}" alt="${esc(exById(i.ex).name)}" loading="lazy">`).join('')}</div>
+      <div class="head-gap"></div>
+      <div class="ex-strip">${day.items.slice(1).map((i) => `<img src="${img(exById(i.ex))}" alt="${esc(exById(i.ex).name)}" loading="lazy">`).join('')}</div>
       <button class="btn full" data-a="start">${icon('play')}Начать</button>
     </div>
-    <div class="tile">
+    <div class="tile fill">${art('jump-rope')}
       <div class="t-head">${icon('target', 18)}Неделя</div>
       <div class="num mid">${wk}<small>из ${S.profile.days}</small></div>
       ${weekStrip()}
     </div>
-    <div class="tile tap" data-a="go" data-t="progress" role="button">
+    <div class="tile fill blue tap" data-a="go" data-t="progress" role="button">${art('farmers-walk')}
       <div class="t-head blue">${icon('scale', 18)}Вес</div>
       <div class="num mid">${fmt(curW)}<small>кг</small></div>
       ${ws.length > 1 ? spark(ws, '#5aa9ff') : '<div class="t-foot">Взвешивайся утром натощак</div>'}
     </div>
-    <div class="tile tap" data-a="go" data-t="food" role="button">
+    <div class="tile fill amber tap" data-a="go" data-t="food" role="button">${art('high-knees')}
       <div class="t-head amber">${icon('food', 18)}Калории</div>
       <div class="num mid">${kcal}<small>/ ${t.kcal}</small></div>
       <div class="bar low" style="margin-top:auto"><i style="width:${Math.min(100, (kcal / t.kcal) * 100)}%"></i></div>
     </div>
-    <div class="tile tap" data-a="go" data-t="food" role="button">
+    <div class="tile fill green tap" data-a="go" data-t="food" role="button">${art('biceps-curl')}
       <div class="t-head green">${icon('target', 18)}Белок</div>
       <div class="num mid">${prot}<small>/ ${t.protein} г</small></div>
       <div class="bar ok" style="margin-top:auto"><i style="width:${Math.min(100, (prot / t.protein) * 100)}%"></i></div>
@@ -503,8 +507,8 @@ function viewProgress() {
   const minutes = S.sessions.reduce((a, s) => a + (s.min || 0), 0);
   return `${head('Прогресс')}
   <div class="bento">
-    <div class="tile"><div class="t-head red">${icon('today', 18)}Тренировок</div><div class="num big">${S.sessions.length}</div><div class="t-foot">${Math.round(minutes / 60)} ч в зале</div></div>
-    <div class="tile"><div class="t-head green">${icon('check', 18)}Подходов</div><div class="num big">${totalSets}</div><div class="t-foot">всего отмечено</div></div>
+    <div class="tile fill">${art('box-jump')}<div class="t-head red">${icon('today', 18)}Тренировок</div><div class="num big">${S.sessions.length}</div><div class="t-foot">${Math.round(minutes / 60)} ч в зале</div></div>
+    <div class="tile fill green">${art('burpees')}<div class="t-head green">${icon('check', 18)}Подходов</div><div class="num big">${totalSets}</div><div class="t-foot">всего отмечено</div></div>
     <div class="tile span2"><div class="row between"><div class="t-head blue">${icon('scale', 18)}Вес тела</div><span class="num" style="font-size:20px">${fmt(curW)} <span class="faint">кг</span></span></div>${chart(S.weights.map((w) => ({ y: w.kg })), ' кг', '#5aa9ff')}</div>
     <div class="tile span2"><div class="t-head amber">${icon('trophy', 18)}Сила · расчётный максимум</div>
       ${doneEx.length ? `<select id="pEx" aria-label="Упражнение">${doneEx.map((id) => `<option value="${id}" ${id === progEx ? 'selected' : ''}>${esc(exById(id).name)}</option>`).join('')}</select>${chart(exPts, ' кг', '#ffd60a')}` : '<p class="empty">Сделай первую тренировку — тут появятся графики.</p>'}</div>
@@ -579,8 +583,8 @@ function viewFood() {
       <div class="bar low"><i style="width:${Math.min(100, (kcal / t.kcal) * 100)}%"></i></div>
       <div class="row between faint"><span>Жиры ~${t.fat} г</span><span>Углеводы ~${t.carbs} г</span></div>
     </div>
-    <div class="tile"><div class="t-head green">${icon('target', 18)}Белок</div><div class="num mid">${prot}<small>/ ${t.protein} г</small></div><div class="bar ok" style="margin-top:auto"><i style="width:${Math.min(100, (prot / t.protein) * 100)}%"></i></div></div>
-    <div class="tile"><div class="t-head blue">${icon('drop', 18)}Вода</div><div class="num mid">${fmt(water * 0.25)}<small>л</small></div>
+    <div class="tile fill green">${art('biceps-curl')}<div class="t-head green">${icon('target', 18)}Белок</div><div class="num mid">${prot}<small>/ ${t.protein} г</small></div><div class="bar ok" style="margin-top:auto"><i style="width:${Math.min(100, (prot / t.protein) * 100)}%"></i></div></div>
+    <div class="tile fill blue">${art('jumping-jacks')}<div class="t-head blue">${icon('drop', 18)}Вода</div><div class="num mid">${fmt(water * 0.25)}<small>л</small></div>
       <div class="row" style="margin-top:auto"><button class="icon-btn" data-a="water" data-d="-1" aria-label="Убрать стакан">${icon('minus')}</button><button class="btn sm sec grow" data-a="water" data-d="1">${icon('plus')}Стакан</button></div></div>
     ${trendTile()}
   </div>
