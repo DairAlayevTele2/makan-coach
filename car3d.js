@@ -1,6 +1,7 @@
 // Живая 3D-машина в гараже. Модели — серия TOON (LePointBAT, CC BY), лежат в cars/<id>.glb.
 // Тюнинг меняет материалы модели на лету: Paint, Rims, Windows. Колёса — отдельные узлы, поэтому посадку можно менять.
-// Грузится только при открытии гаража, чтобы three.js не тормозил остальное приложение.
+// Грузится только в гараже и гонке, чтобы three.js не тормозил остальное приложение.
+// Все модели приводятся к одной длине (LEN), колёса стоят на y = 0, морда смотрит в −Z.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -9,9 +10,14 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const PAINT = { white: 0xe9e9ee, black: 0x17171c, red: 0xc8161d, blue: 0x1f5fd1, matte: 0x45454d };
 const NEON = { red: 0xff453a, blue: 0x2f8bff };
+// у этих машин своё заводское антикрыло — наше не ставим
+const OWN_WING = new Set(['gt3rs', 'chiron']);
+export const LEN = 1.9;
+export { THREE };
 
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'));
-const cache = {};
+const files = {}, cars = {};
+const gltf = (id) => (files[id] ||= loader.loadAsync(`cars/${id}.glb`));
 let renderer, scene, camera, controls, current, want, resumeTimer;
 
 function init() {
@@ -47,14 +53,14 @@ function tick() {
 }
 
 // мягкое пятно на полу: тень или неон
-function blob(color, alpha) {
+export function blob(color, alpha) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   r.addColorStop(0, `rgba(${color},${alpha})`); r.addColorStop(1, `rgba(${color},0)`);
   g.fillStyle = r; g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 }
-function floor(tex, w, l, y, additive) {
+export function floor(tex, w, l, y, additive) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
   m.rotation.x = -Math.PI / 2; m.position.y = y;
   return m;
@@ -72,33 +78,59 @@ function wing(W, L) {
   return g;
 }
 
-function prep(gltf) {
-  const root = gltf.scene, mats = {};
+// модель в единый масштаб: длина LEN, по центру, на земле
+function normalize(root) {
+  let box = new THREE.Box3().setFromObject(root);
+  root.scale.multiplyScalar(LEN / box.getSize(new THREE.Vector3()).z);
+  root.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(root);
+  const mid = box.getCenter(new THREE.Vector3());
+  root.position.x -= mid.x; root.position.z -= mid.z; root.position.y -= box.min.y;
+  root.updateMatrixWorld(true);
+  return new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
+}
+
+function prep(id, { scene: root }) {
+  const mats = {};
   // загрузчик клонирует материал для разных мешей, поэтому по имени — список всех копий
   root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) (mats[m.name] ||= new Set()).add(m); });
   // кузов — узел, у которого дети-колёса
   let body; root.traverse((o) => { if (!body && o.children.some((c) => /wheel/i.test(c.name))) body = o; });
   const wheels = body.children.filter((c) => /wheel/i.test(c.name));
-  const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
-  root.position.set(-mid.x, -box.min.y, -mid.z);
-  root.updateMatrixWorld(true);
-  const L = size.z, W = size.x;
+  const size = normalize(root), L = size.z, W = size.x;
+  // во сколько раз уменьшен кузов и его родитель — сдвиги посадки и спойлер считаем в их единицах
+  const bs = body.getWorldScale(new THREE.Vector3()).y, ps = body.parent.getWorldScale(new THREE.Vector3()).y;
 
   // спойлер ставим туда, где луч сверху упирается в крышку багажника (зад модели — +Z)
   const shell = []; body.traverse((o) => { if (o.isMesh && !wheels.some((w) => w === o || w.getObjectById(o.id))) shell.push(o); });
   const ray = new THREE.Raycaster(new THREE.Vector3(0, size.y * 2, L * 0.41), new THREE.Vector3(0, -1, 0));
   const hit = ray.intersectObjects(shell, false)[0];
-  const sp = wing(W, L); sp.position.copy(body.worldToLocal((hit?.point || new THREE.Vector3(0, size.y * 0.6, L * 0.41)).clone()));
+  const sp = wing(W, L); sp.scale.setScalar(1 / bs); sp.position.copy(body.worldToLocal((hit?.point || new THREE.Vector3(0, size.y * 0.6, L * 0.41)).clone()));
   body.add(sp);
 
   const shadow = floor(blob('0,0,0', 0.6), W * 1.7, L * 1.25, 0.002);
   const neon = floor(blob('255,255,255', 1), W * 1.6, L * 1.15, 0.004, true);
   const car = new THREE.Group(); car.add(root, shadow, neon);
   const rims = mats.Rims && [...mats.Rims][0].color.clone();
-  return { car, mats, body, wheels, sp, neon, L, H: size.y, by: body.position.y, wy: wheels.map((w) => w.position.y), rims };
+  return { id, car, mats, body, wheels, sp, neon, L, W, H: size.y, bs, ps, by: body.position.y, wy: wheels.map((w) => w.position.y), rims };
 }
 
-function apply(c, cfg) {
+// подготовленная машина игрока (одна на гараж и гонку)
+export const getCar = (id) => (cars[id] ||= gltf(id).then((g) => prep(id, g)));
+
+// машина трафика: копия модели в своей краске, без тюнинга
+export async function trafficCar(id, color) {
+  const root = (await gltf(id)).scene.clone(true), paint = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
+  const swap = (m) => (m.name === 'Paint' ? paint : m);
+  root.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material); });
+  root.position.set(0, 0, 0); root.scale.setScalar(1); root.rotation.set(0, 0, 0);
+  const size = normalize(root), g = new THREE.Group();
+  g.add(root, floor(blob('0,0,0', 0.55), size.x * 1.6, size.z * 1.2, 0.002));
+  g.userData.size = size; g.userData.paint = paint;
+  return g;
+}
+
+export function apply(c, cfg) {
   const each = (name, f) => c.mats[name]?.forEach(f);
   each('Paint', (m) => { m.color.setHex(PAINT[cfg.paint] ?? PAINT.white); m.roughness = cfg.paint === 'matte' ? 1 : 0.62; m.metalness = 0; });
   const r = { chrome: [0xe3e6ec, 1, 0.12], forged: [0x1b1b20, 0.6, 0.35] }[cfg.rims];
@@ -106,8 +138,8 @@ function apply(c, cfg) {
   each('Windows', (m) => { m.transparent = true; m.roughness = 0.08; m.color.setHex(cfg.tint === 'tint' ? 0x050507 : 0x34434f); m.opacity = cfg.tint === 'tint' ? 0.95 : 0.6; });
   // заниженная: кузов садится, колёса остаются на земле
   const d = cfg.low === 'low' ? c.L * 0.022 : 0;
-  c.body.position.y = c.by - d; c.wheels.forEach((w, i) => (w.position.y = c.wy[i] + d));
-  c.sp.visible = cfg.spoiler === 'wing';
+  c.body.position.y = c.by - d / c.ps; c.wheels.forEach((w, i) => (w.position.y = c.wy[i] + d / c.bs));
+  c.sp.visible = cfg.spoiler === 'wing' && !OWN_WING.has(c.id);
   c.neon.visible = cfg.neon in NEON;
   if (c.neon.visible) c.neon.material.color.setHex(NEON[cfg.neon]);
 }
@@ -127,10 +159,10 @@ export async function showCar(el, cfg) {
   want = cfg.model;
   el.prepend(renderer.domElement);
   renderer.setAnimationLoop(tick);
-  cache[cfg.model] ||= loader.loadAsync(`cars/${cfg.model}.glb`).then(prep);
-  const c = await cache[cfg.model];
+  const c = await getCar(cfg.model);
   if (want !== cfg.model) return; // пока грузилась, выбрали другую
-  if (current !== c) { if (current) scene.remove(current.car); scene.add(c.car); current = c; fit(c); }
+  // машину могла забрать гонка — возвращаем на подиум
+  if (current !== c || c.car.parent !== scene) { if (current) scene.remove(current.car); c.car.position.set(0, 0, 0); c.car.rotation.set(0, 0, 0); scene.add(c.car); current = c; fit(c); }
   apply(c, cfg);
   el.classList.add('ready');
 }

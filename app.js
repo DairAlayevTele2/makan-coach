@@ -7,7 +7,7 @@ import { icon } from './icons.js';
 import { reward, liveEarned, level, frame, CARS, MODS, STYLE, initGame, migrateGame } from './game.js';
 
 const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#08080b'); tg.setBackgroundColor('#08080b'); tg.setBottomBarColor?.('#08080b'); } catch {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#121318'); tg.setBackgroundColor('#121318'); tg.setBottomBarColor?.('#121318'); } catch {} }
 const haptic = (t = 'light') => { try { tg?.HapticFeedback?.impactOccurred(t); } catch {} };
 
 // ---------- storage ----------
@@ -298,14 +298,18 @@ function viewGarage() {
   return `${head('Гараж')}
   <div class="tile garage-hero"><div class="row between"><div><div class="char-name">${esc(car.name)}</div><div class="mu">${esc(car.note)}</div></div>${cash()}</div>
     <div id="car3d" class="car3d"><img class="car-poster" src="cars/${car.id}.webp" alt="${esc(car.name)}"></div><p class="faint" style="text-align:center">Крути пальцем</p></div>
+  <div class="tile fill amber race-tile" style="margin-top:var(--gap)">
+    <div class="t-head">${icon('bolt', 18)}Гонка «Трафик»</div>
+    <div class="row between"><div><div class="num mid">${g.race.best.toLocaleString('ru-RU')}<small>м рекорд</small></div><div class="t-foot">Обгоняй трафик на своей ${esc(car.name)}. Кэш за гонки: ещё ${raceCashLeft()} сегодня</div></div></div>
+    <button class="btn full" data-a="race">${icon('play', 18)}Погнали</button></div>
   ${section('Машины')}
   <div class="group">${CARS.map((c) => { const own = g.owned.includes(`car:${c.id}`), on = c.id === g.car.model, locked = !own && level(g.xp).lvl < c.lvl;
-    return `<div class="li tap ${locked || !c.ready ? 'locked' : ''}" data-a="buy" data-k="car" data-slot="model" data-v="${c.id}" role="button"><div class="car-thumb">${c.ready ? `<img src="cars/${c.id}.webp" alt="" loading="lazy">` : icon('car', 28)}</div>
-      <div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${!c.ready ? 'Скоро заедет в гараж' : on ? 'Сейчас твоя' : own ? 'В гараже' : locked ? `Откроется на уровне ${c.lvl}` : esc(c.note)}</div></div>
+    return `<div class="li tap ${locked ? 'locked' : ''}" data-a="buy" data-k="car" data-slot="model" data-v="${c.id}" role="button"><div class="car-thumb"><img src="cars/${c.id}.webp" alt="" loading="lazy"></div>
+      <div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${on ? 'Сейчас твоя' : own ? 'В гараже' : locked ? `Откроется на уровне ${c.lvl}` : esc(c.note)}</div></div>
       <span class="v">${on ? icon('check', 18) : own ? '' : locked ? icon('lock', 18) : `${c.price.toLocaleString('ru-RU')}`}</span></div>`; }).join('')}</div>
   ${Object.entries(MODS).map(([slot, m]) => `${section(m.title)}<div class="opts">${m.opts.map((o) => opt('mod', slot, o, g.car[slot] === o[0])).join('')}</div>`).join('')}
   <p class="faint" style="margin:14px 4px 0">Тюнинг покупается один раз и переезжает на любую машину.</p>
-  <p class="faint credit" style="margin:8px 4px 0">3D-модели: серия TOON от <a href="https://sketchfab.com/LePointBAT" target="_blank" rel="noopener">LePointBAT</a>, лицензия <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. ${CARS.filter((c) => c.ready).map((c) => `<a href="${c.src}" target="_blank" rel="noopener">${esc(c.name)}</a>`).join(', ')}.</p>`;
+  <p class="faint credit" style="margin:8px 4px 0">3D-модели: серия TOON от <a href="https://sketchfab.com/LePointBAT" target="_blank" rel="noopener">LePointBAT</a>, лицензия <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. ${CARS.map((c) => `<a href="${c.src}" target="_blank" rel="noopener">${esc(c.name)}</a>`).join(', ')}.</p>`;
 }
 function viewStyle() {
   const g = S.game;
@@ -317,7 +321,6 @@ function buy(kind, slot, v) {
   const g = S.game, cat = kind === 'car' ? CARS.map((c) => [c.id, c.name, c.price, c.lvl]) : (kind === 'mod' ? MODS : STYLE)[slot].opts;
   const [, name, price, lvl = 1] = cat.find((o) => o[0] === v);
   const key = `${kind === 'car' ? 'car' : slot}:${v}`;
-  if (kind === 'car' && !CARS.find((c) => c.id === v).ready) { notify('warning'); return; }
   if (!g.owned.includes(key)) {
     if (level(g.xp).lvl < lvl) { notify('error'); return; }
     if (g.cash < price) { notify('error'); modal(`<div class="center">${avatar('serious', 96)}<h2>Не хватает ${(price - g.cash).toLocaleString('ru-RU')} кэша</h2><p class="mu">«${esc(name)}» стоит ${price.toLocaleString('ru-RU')}. Пара тренировок — и заберёшь, брат.</p></div><button class="btn full" data-a="close">Пошёл пахать</button>`); return; }
@@ -325,6 +328,21 @@ function buy(kind, slot, v) {
   } else haptic();
   if (kind === 'car') g.car.model = v; else if (kind === 'mod') g.car[slot] = v; else g.style[slot] = v;
   save(); render();
+}
+// гонка: кэш за дистанцию и обгоны впритирку, но не больше RACE_CAP в день — главный заработок всё равно в зале
+const RACE_CAP = 100;
+const raceCashLeft = () => (S.game.race.day === today() ? RACE_CAP - S.game.race.cash : RACE_CAP);
+function race() {
+  const g = S.game;
+  import('./race.js').then((m) => m.startRace({ car: g.car, best: g.race.best, cashLeft: raceCashLeft(),
+    onEnd({ dist, near }) {
+      const r = g.race; if (r.day !== today()) Object.assign(r, { day: today(), cash: 0 });
+      const earned = Math.min(RACE_CAP - r.cash, Math.floor(dist / 100) * 5 + near * 2);
+      const record = dist > r.best; if (record) r.best = dist;
+      r.cash += earned; g.cash += earned; g.xp += earned; save();
+      return { earned, best: r.best, record, left: RACE_CAP - r.cash };
+    },
+    onExit: () => render() })).catch(() => notify('error'));
 }
 const notify = (t) => { try { tg?.HapticFeedback?.notificationOccurred(t); } catch {} };
 
@@ -362,7 +380,7 @@ function viewToday() {
       <div class="ex-strip">${day.items.slice(1).map((i) => `<img src="${img(exById(i.ex))}" alt="${esc(exById(i.ex).name)}" loading="lazy">`).join('')}</div>
       <button class="btn full" data-a="start">${icon('play')}Начать</button>
     </div>
-    <div class="tile fill span2 week-tile">${art('jump-rope')}
+    <div class="tile fill blue span2 week-tile">${art('jump-rope')}
       <div class="t-head">${icon('target', 18)}Эта неделя</div>
       <div class="num mid">${wk}<small>из ${S.profile.days} тренировок</small></div>
       ${weekStrip()}
@@ -720,6 +738,7 @@ document.addEventListener('click', (e) => {
     case 'go': tab = el.dataset.t; haptic(); render(); break;
     case 'addrest': { const r = A?.rest; if (r) { r.end = Math.max(r.end, Date.now()) + 30000; r.total += 30; r.notified = false; save(); liveTick(); } break; }
     case 'learn': learnModal(id); break;
+    case 'race': race(); break;
     case 'buy': buy(el.dataset.k, el.dataset.slot, el.dataset.v); break;
     case 'weigh': { const v = parseFloat($('#wIn').value.replace(',', '.')); if (v > 0) { S.weights = S.weights.filter((w) => w.date !== today()); S.weights.push({ date: today(), kg: v }); save(); haptic(); render(); } break; }
     case 'rebuild': if (confirm('Собрать программу заново? История тренировок сохранится.')) { S.program = buildProgram(S.profile); S.nextDay = 0; save(); render(); } break;

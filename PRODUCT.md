@@ -27,6 +27,7 @@ Telegram Mini App (WebApp SDK: theme, haptics, CloudStorage). Hosted on GitHub P
 - Tabs: Сегодня, План, Прогресс, Профиль. Питание, Знания and the profile form are subpages of Профиль. Each feature lives in exactly one place. Active workout mode; sheets for technique and knowledge articles.
 - Gamification: кэш за подходы, упражнения, тренировки, рекорды и норму недели; опыт даёт уровень, он открывает дорогие вещи. Кэш тратится в Гараже (машины + тюнинг) и Стиле (вещи персонажа). Both live under Профиль.
 - Static HTML + ES modules, no build step, no framework. Data in Telegram CloudStorage (chunked) with localStorage copy.
+- Mini-game «Трафик» in the garage: endless traffic racer on the tuned car; swipe or tap a screen edge to change lanes; cash for distance and near misses, capped at 100 per day so workouts stay the main income.
 - Garage cars: live three.js viewer of TOON-series models (LePointBAT, CC BY 4.0) in cars/*.glb; tuning recolors named materials (Paint, Rims, Windows), lowers the body node, adds a procedural wing and floor neon.
 - Exercise images: 3D renders (start/end frames, dark studio) from hitmanrepo/open-exercise-illustrations (CC0), hotlinked via jsDelivr at a pinned commit.
 - All UI copy in Russian.
@@ -34,7 +35,7 @@ Telegram Mini App (WebApp SDK: theme, haptics, CloudStorage). Hosted on GitHub P
 ## Brand Commitments
 
 - Makan persona and voice: short informal lines, "брат", no song lyrics.
-- Owner pinned the visual reference: modern Apple / Tesla app feel, bento grids, liquid glass.
+- Owner pinned the visual reference (2026-12-17): match the TOON cartoon cars in the garage — dark ground, flat cel-shaded panels, car-paint colours, chunky press buttons. Replaces the earlier Apple/Tesla liquid-glass look.
 
 ## Evidence on Hand
 

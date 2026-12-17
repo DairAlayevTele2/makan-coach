@@ -35,15 +35,14 @@ export function level(xp) {
 export const frame = (lvl) => (lvl >= 7 ? 'gold' : lvl >= 5 ? 'silver' : lvl >= 3 ? 'bronze' : '');
 
 // ---------- каталог ----------
-// машины — серия TOON от LePointBAT (Sketchfab, CC BY 4.0); ready — модель уже лежит в cars/
+// машины — серия TOON от LePointBAT (Sketchfab, CC BY 4.0), модели в cars/<id>.glb
 const SF = 'https://sketchfab.com/3d-models/';
 export const CARS = [
-  { id: 'ae86', name: 'Toyota AE86', price: 0, lvl: 1, note: 'Легенда горных дрифтов', ready: true, src: SF + '0bd7f0023fda4039acc79d7e342ca15a' },
-  { id: 'evo6', name: 'Lancer Evolution VI', price: 2000, lvl: 2, note: 'Полный привод, полный вперёд', src: SF + '98edd4ea10f644f9988f40c1d7df3225' },
-  { id: 'r34', name: 'Skyline GT-R R34', price: 6000, lvl: 3, note: 'Мечта со школьных обоев', src: SF + '30c3e10eeed64f30b65786bc3ca9cbdb' },
+  { id: 'ae86', name: 'Toyota AE86', price: 0, lvl: 1, note: 'Легенда горных дрифтов', src: SF + '0bd7f0023fda4039acc79d7e342ca15a' },
+  { id: 'supra', name: 'Toyota Supra MK4', price: 5000, lvl: 3, note: 'Два турбо и школьные обои', src: SF + '0efd9e771bcc4b78b4065a46c54acb2a' },
   { id: 'gt3rs', name: 'Porsche 911 GT3 RS', price: 15000, lvl: 5, note: 'Для тех, кто не пропускает ноги', src: SF + 'ad3cb0c4f4f745ae9f5ff2fee0170d51' },
   { id: 'chiron', name: 'Bugatti Chiron', price: 35000, lvl: 7, note: 'Финальный босс парковки', src: SF + '93472db8f4384038abb1af857f4956a5' },
-];
+]
 // тюнинг покупается один раз и ставится на любую машину
 export const MODS = {
   paint: { title: 'Цвет', opts: [['white', 'Белый', 0], ['black', 'Чёрный', 300], ['red', 'Красный', 500], ['blue', 'Синий', 500], ['matte', 'Матовый графит', 1500, 4]] },
@@ -70,10 +69,10 @@ export function initGame(sessions) {
 }
 
 // первые версии гаража были с другими машинами — купленное переезжает на ровесников из новой линейки
-const OLD = { vaz: 'ae86', priora: 'evo6', camry: 'r34', m5: 'gt3rs', g63: 'chiron' };
+const OLD = { vaz: 'ae86', priora: 'supra', camry: 'supra', m5: 'gt3rs', g63: 'chiron', evo6: 'supra', r34: 'supra' };
 export function migrateGame(g) {
+  g.race ||= { best: 0, day: '', cash: 0 };
   g.owned = [...new Set(g.owned.map((k) => (k.startsWith('car:') && OLD[k.slice(4)] ? `car:${OLD[k.slice(4)]}` : k)))];
   g.car.model = OLD[g.car.model] || g.car.model;
-  if (!CARS.find((c) => c.id === g.car.model)?.ready) g.car.model = 'ae86';
   return g;
 }
