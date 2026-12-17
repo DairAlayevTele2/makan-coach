@@ -25,6 +25,7 @@ Telegram Mini App (WebApp SDK: theme, haptics, CloudStorage). Hosted on GitHub P
 ## Capabilities and Constraints
 
 - Tabs: Сегодня, План, Прогресс, Профиль. Питание, Знания and the profile form are subpages of Профиль. Each feature lives in exactly one place. Active workout mode; sheets for technique and knowledge articles.
+- Gamification: кэш за подходы, упражнения, тренировки, рекорды и норму недели; опыт даёт уровень, он открывает дорогие вещи. Кэш тратится в Гараже (машины + тюнинг) и Стиле (вещи персонажа). Both live under Профиль.
 - Static HTML + ES modules, no build step, no framework. Data in Telegram CloudStorage (chunked) with localStorage copy.
 - Exercise images: 3D renders (start/end frames, dark studio) from hitmanrepo/open-exercise-illustrations (CC0), hotlinked via jsDelivr at a pinned commit.
 - All UI copy in Russian.

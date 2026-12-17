@@ -22,6 +22,15 @@ const P = {
   moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z"/>',
   download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7"/>',
+  coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.3c-.5-.8-1.4-1.3-2.6-1.3-1.5 0-2.6.8-2.6 2s1.1 1.6 2.6 2 2.6.8 2.6 2-1.1 2-2.6 2c-1.2 0-2.1-.5-2.6-1.3M12 6.5V8M12 16v1.5"/>',
+  car: '<path d="M3.5 15.5v-3.2L5.6 8h12.8l2.1 4.3v3.2Z"/><path d="M3.5 12.3h17"/><circle cx="7.5" cy="15.8" r="1.9"/><circle cx="16.5" cy="15.8" r="1.9"/>',
+  chain: '<path d="M6 4.5c0 7 2.5 11 6 11s6-4 6-11"/><circle cx="12" cy="18" r="2.2"/>',
+  cap: '<path d="M4.5 14.5a7.5 7.5 0 0 1 15 0Z"/><path d="M14 14.5h6.5a1 1 0 0 1 0 2H12"/>',
+  glasses: '<circle cx="7" cy="13" r="3.5"/><circle cx="17" cy="13" r="3.5"/><path d="M10.5 13h3M3.5 12 2.5 9.5M20.5 12l1-2.5"/>',
+  watch: '<rect x="7" y="7" width="10" height="10" rx="3"/><path d="m9 7 .5-3.5h5L15 7M9 17l.5 3.5h5L15 17M12 10v2.5l1.5 1"/>',
+  kicks: '<path d="M3 16.5V10l4 1 3-3 3.5 4.5 6 1.5a2 2 0 0 1 1.5 2v.5Z"/><path d="M3 19h18"/>',
+  lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  bolt: '<path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12Z"/>',
 };
 export const icon = (name, size = 22) =>
   `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;

@@ -4,6 +4,7 @@ import { TECH, PATTERN_MUSCLES } from './technique.js';
 import { KNOWLEDGE } from './knowledge.js';
 import { OWNER_ID } from './config.js';
 import { icon } from './icons.js';
+import { reward, liveEarned, level, frame, CARS, MODS, STYLE, initGame, carSvg } from './game.js';
 
 const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#08080b'); tg.setBackgroundColor('#08080b'); tg.setBottomBarColor?.('#08080b'); } catch {} }
@@ -183,7 +184,7 @@ const finisherName = (id) => FINISHERS.find((f) => f.id === id)?.name || '';
 // ---------- навигация ----------
 let tab = 'today';
 // подстраницы профиля: в таббаре их нет, подсвечивается «Профиль»
-const SUB = { food: 'profile', learn: 'profile', me: 'profile' };
+const SUB = { food: 'profile', learn: 'profile', me: 'profile', garage: 'profile', style: 'profile' };
 // прямая ссылка на раздел: ?tab=food
 { const q = new URLSearchParams(location.search).get('tab'); if (['today', 'program', 'progress', 'profile', ...Object.keys(SUB)].includes(q)) tab = q; }
 document.querySelectorAll('#tabs button').forEach((b) => {
@@ -192,12 +193,14 @@ document.querySelectorAll('#tabs button').forEach((b) => {
 });
 
 function render() {
+  // игра появилась позже остальных данных — заводим её при первом показе, засчитав прошлые тренировки
+  if (S.profile && !S.game) S.game = initGame(S.sessions);
   document.body.classList.toggle('working', !!S.active || !S.profile);
   document.querySelectorAll('#tabs button').forEach((b) => { const on = b.dataset.tab === (SUB[tab] || tab); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   const v = $('#view');
   if (!S.profile) v.innerHTML = viewOnboarding();
   else if (S.active) v.innerHTML = viewWorkout();
-  else v.innerHTML = { today: viewToday, program: viewProgram, progress: viewProgress, profile: viewProfile, food: viewFood, learn: viewLearn, me: viewMe }[tab]();
+  else v.innerHTML = { today: viewToday, program: viewProgram, progress: viewProgress, profile: viewProfile, food: viewFood, learn: viewLearn, me: viewMe, garage: viewGarage, style: viewStyle }[tab]();
   // наверх — только при смене экрана, а не при каждой отметке подхода
   const key = !S.profile ? 'onb' : S.active ? 'work' : tab;
   if (key !== lastView) window.scrollTo(0, 0);
@@ -245,7 +248,15 @@ function viewProfile() {
   const id = tg?.initDataUnsafe?.user?.id;
   const t = targets(); const kcal = (S.food[today()] || []).reduce((a, f) => a + f.kcal, 0);
   const row = (to, ic, title, sub) => `<div class="li tap" data-a="go" data-t="${to}" role="button">${icon(ic, 20)}<span class="grow"><div class="t">${title}</div><div class="s">${sub}</div></span>${icon('chevron')}</div>`;
+  const g = S.game, car = CARS.find((c) => c.id === g.car.model);
+  const bought = g.owned.filter((k) => STYLE[k.split(':')[0]] && !k.endsWith(':none') && k !== 'chain:silver').length;
   return `${head('Профиль')}
+  ${charCard()}
+  <div class="group" style="margin-top:var(--gap)">
+    ${row('garage', 'car', 'Гараж', `${car.name} · ${g.owned.filter((k) => k.startsWith('car:')).length} из ${CARS.length} машин`)}
+    ${row('style', 'chain', 'Стиль', bought ? `Куплено вещей: ${bought}` : 'Цепь, кепка, очки, часы')}
+  </div>
+  ${section('Ты')}
   <div class="group">
     ${row('me', 'profile', esc(p.name), `${GOALS[p.goal]} · ${p.days} трен. в неделю · ${p.minutes} мин`)}
     ${row('food', 'food', 'Питание', `Сегодня ${kcal} из ${t.kcal} ккал`)}
@@ -259,6 +270,57 @@ function viewProfile() {
     <div class="li tap" data-a="reset" role="button" style="color:#ff6b61">${icon('trash', 20)}<span class="grow t">Сбросить всё</span></div>
   </div>`;
 }
+
+// ---------- прокачка ----------
+const cash = () => `<span class="cash">${icon('coin', 18)}<span class="num">${S.game.cash.toLocaleString('ru-RU')}</span></span>`;
+function charCard() {
+  const g = S.game, lv = level(g.xp);
+  const worn = Object.entries(g.style).filter(([, v]) => v !== 'none').map(([slot, v]) => `<span class="pill">${icon(slot, 15)}${esc(STYLE[slot].opts.find((o) => o[0] === v)[1])}</span>`).join('');
+  return `<div class="tile char-card">
+    <div class="row"><div class="ava-frame ${frame(lv.lvl)}">${avatar('chill', 76)}<span class="lvl">${lv.lvl}</span></div>
+      <div class="grow"><div class="char-name">${esc(S.profile.name)}</div><div class="mu">${lv.title}</div>${cash()}</div></div>
+    <div><div class="row between faint" style="margin-bottom:6px"><span>Уровень ${lv.lvl}</span><span class="num">${lv.into.toLocaleString('ru-RU')} / ${lv.span.toLocaleString('ru-RU')} опыта</span></div><div class="bar"><i style="width:${lv.pct}%"></i></div></div>
+    ${worn ? `<div class="meta">${worn}</div>` : ''}
+    <p class="faint">Кэш капает за каждый подход: +10, за упражнение целиком +20, за тренировку +50, за рекорд +50, за норму недели +150.${g.back ? ` За прошлые тренировки начислено ${g.back.toLocaleString('ru-RU')}.` : ''}</p>
+  </div>`;
+}
+// кнопка-вариант в магазине: куплено / выбрано / цена / закрыто уровнем
+function opt(kind, slot, [v, name, price, lvl = 1], on) {
+  const g = S.game, key = `${kind === 'car' ? 'car' : slot}:${v}`, own = g.owned.includes(key), locked = !own && level(g.xp).lvl < lvl;
+  const tag = on ? `${icon('check', 15)}Стоит` : own ? 'Есть' : locked ? `${icon('lock', 14)}Ур. ${lvl}` : `${icon('coin', 14)}${price.toLocaleString('ru-RU')}`;
+  return `<button class="opt ${on ? 'on' : ''} ${locked ? 'locked' : ''} ${!own && !locked && price > g.cash ? 'poor' : ''}" data-a="buy" data-k="${kind}" data-slot="${slot}" data-v="${v}" ${locked ? 'aria-disabled="true"' : ''}><span class="o-name">${esc(name)}</span><span class="o-tag">${tag}</span></button>`;
+}
+function viewGarage() {
+  const g = S.game, car = CARS.find((c) => c.id === g.car.model);
+  return `${head('Гараж')}
+  <div class="tile garage-hero"><div class="row between"><div><div class="char-name">${esc(car.name)}</div><div class="mu">${esc(car.note)}</div></div>${cash()}</div>${carSvg(g.car)}</div>
+  ${section('Машины')}
+  <div class="group">${CARS.map((c) => { const own = g.owned.includes(`car:${c.id}`), on = c.id === g.car.model, locked = !own && level(g.xp).lvl < c.lvl;
+    return `<div class="li tap ${locked ? 'locked' : ''}" data-a="buy" data-k="car" data-slot="model" data-v="${c.id}" role="button"><div class="car-thumb">${carSvg({ ...g.car, model: c.id })}</div>
+      <div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${on ? 'Сейчас твоя' : own ? 'В гараже' : locked ? `Откроется на уровне ${c.lvl}` : esc(c.note)}</div></div>
+      <span class="v">${on ? icon('check', 18) : own ? '' : locked ? icon('lock', 18) : `${c.price.toLocaleString('ru-RU')}`}</span></div>`; }).join('')}</div>
+  ${Object.entries(MODS).map(([slot, m]) => `${section(m.title)}<div class="opts">${m.opts.map((o) => opt('mod', slot, o, g.car[slot] === o[0])).join('')}</div>`).join('')}
+  <p class="faint" style="margin:14px 4px 0">Тюнинг покупается один раз и переезжает на любую машину.</p>`;
+}
+function viewStyle() {
+  const g = S.game;
+  return `${head('Стиль')}
+  ${charCard()}
+  ${Object.entries(STYLE).map(([slot, m]) => `${section(m.title)}<div class="opts">${m.opts.map((o) => opt('style', slot, o, g.style[slot] === o[0])).join('')}</div>`).join('')}`;
+}
+function buy(kind, slot, v) {
+  const g = S.game, cat = kind === 'car' ? CARS.map((c) => [c.id, c.name, c.price, c.lvl]) : (kind === 'mod' ? MODS : STYLE)[slot].opts;
+  const [, name, price, lvl = 1] = cat.find((o) => o[0] === v);
+  const key = `${kind === 'car' ? 'car' : slot}:${v}`;
+  if (!g.owned.includes(key)) {
+    if (level(g.xp).lvl < lvl) { notify('error'); return; }
+    if (g.cash < price) { notify('error'); modal(`<div class="center">${avatar('serious', 96)}<h2>Не хватает ${(price - g.cash).toLocaleString('ru-RU')} кэша</h2><p class="mu">«${esc(name)}» стоит ${price.toLocaleString('ru-RU')}. Пара тренировок — и заберёшь, брат.</p></div><button class="btn full" data-a="close">Пошёл пахать</button>`); return; }
+    g.cash -= price; g.owned.push(key); notify('success');
+  } else haptic();
+  if (kind === 'car') g.car.model = v; else if (kind === 'mod') g.car[slot] = v; else g.style[slot] = v;
+  save(); render();
+}
+const notify = (t) => { try { tg?.HapticFeedback?.notificationOccurred(t); } catch {} };
 
 function viewMe() {
   return `${head('Обо мне')}${profileForm(S.profile)}`;
@@ -320,6 +382,7 @@ function viewWorkout() {
   const cur = nextSet();
   return `<div class="wk-head float"><div class="row between">
       <div class="grow"><div class="t">${esc(a.title)}</div><div class="mu"><span class="num" id="elapsed">${clock(Date.now() - a.start)}</span> · ${done} из ${total} подходов</div></div>
+      <span class="cash-pill">${icon('coin', 16)}<span class="num">+${liveEarned(a)}</span></span>
       <button class="btn sm sec" data-a="cancel">Выйти</button></div>
     <div class="bar"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div></div>
   ${a.deload
@@ -410,6 +473,10 @@ function finishWorkout() {
   const restAvg = rests.length ? Math.round(rests.reduce((t, x) => t + x, 0) / rests.length) : 0;
   if (!Object.keys(sets).length) { modal(`<div class="center">${avatar('serious', 96)}<h2>Брат, ты ни одного подхода не отметил</h2><p class="mu">Жми галочку после каждого подхода. Выйти без сохранения — кнопка «Выйти» сверху.</p></div><button class="btn full" data-a="close">Понял</button>`); return; }
   S.sessions.push({ date: today(), dayIdx: a.dayIdx, title: a.title, sets, min: Math.round((Date.now() - a.start) / 6e4), vol, restAvg, finisher: a.finisherDone });
+  const g = S.game, lvlBefore = level(g.xp).lvl;
+  const rw = reward(a, prs.length, sessionsThisWeek() === S.profile.days, S.sessions.filter((x) => x.date === today()).length === 1);
+  g.cash += rw.total; g.xp += rw.total; S.sessions.at(-1).cash = rw.total;
+  const lv = level(g.xp);
   S.nextDay = (a.dayIdx + 1) % S.program.days.length;
   S.active = null; save(); liveTick();
   tab = 'today'; render();
@@ -422,6 +489,9 @@ function finishWorkout() {
       <div class="tile" style="min-height:0"><div class="t-head">${icon('scale', 18)}Тоннаж</div><div class="num mid">${vol.toLocaleString('ru-RU')}<small>кг</small></div></div>
       <div class="tile" style="min-height:0"><div class="t-head">${icon('moon', 18)}Средний отдых</div><div class="num mid">${restAvg ? mmss(restAvg) : '—'}</div></div>
       ${prs.length ? `<div class="tile span2" style="min-height:0;text-align:left"><div class="t-head amber">${icon('trophy', 18)}Рекорд</div><div>${prs.map(esc).join(', ')}</div></div>` : ''}
+      <div class="tile span2" style="min-height:0;text-align:left"><div class="row between"><div class="t-head amber">${icon('coin', 18)}Заработано</div><span class="num cash-big">+${rw.total}</span></div>
+        <div class="earn">${rw.lines.map(([t, n, v]) => `<div class="row between"><span>${t}${n > 1 ? ` × ${n}` : ''}</span><span class="num">+${v}</span></div>`).join('')}</div>
+        ${lv.lvl > lvlBefore ? `<div class="lvl-up">${icon('bolt', 18)}Новый уровень ${lv.lvl} — «${lv.title}»</div>` : ''}</div>
     </div></div><button class="btn full" data-a="close">Красава</button>`);
 }
 
@@ -644,6 +714,7 @@ document.addEventListener('click', (e) => {
     case 'go': tab = el.dataset.t; haptic(); render(); break;
     case 'addrest': { const r = A?.rest; if (r) { r.end = Math.max(r.end, Date.now()) + 30000; r.total += 30; r.notified = false; save(); liveTick(); } break; }
     case 'learn': learnModal(id); break;
+    case 'buy': buy(el.dataset.k, el.dataset.slot, el.dataset.v); break;
     case 'weigh': { const v = parseFloat($('#wIn').value.replace(',', '.')); if (v > 0) { S.weights = S.weights.filter((w) => w.date !== today()); S.weights.push({ date: today(), kg: v }); save(); haptic(); render(); } break; }
     case 'rebuild': if (confirm('Собрать программу заново? История тренировок сохранится.')) { S.program = buildProgram(S.profile); S.nextDay = 0; save(); render(); } break;
     case 'addgoal': { const ex = $('#gEx').value, t = +$('#gT').value; if (t > 0) { const cur = Math.max(0, ...S.sessions.flatMap((ss) => (ss.sets[ex] || []).map((q) => e1rm(q.w, q.r)))); S.goals.push({ ex, target: t, start: Math.round(cur) }); save(); render(); } break; }
