@@ -4,7 +4,7 @@ import { TECH, PATTERN_MUSCLES } from './technique.js';
 import { KNOWLEDGE } from './knowledge.js';
 import { OWNER_ID } from './config.js';
 import { icon } from './icons.js';
-import { reward, liveEarned, level, frame, CARS, MODS, STYLE, initGame, carSvg } from './game.js';
+import { reward, liveEarned, level, frame, CARS, MODS, STYLE, initGame, migrateGame } from './game.js';
 
 const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#08080b'); tg.setBackgroundColor('#08080b'); tg.setBottomBarColor?.('#08080b'); } catch {} }
@@ -195,6 +195,7 @@ document.querySelectorAll('#tabs button').forEach((b) => {
 function render() {
   // игра появилась позже остальных данных — заводим её при первом показе, засчитав прошлые тренировки
   if (S.profile && !S.game) S.game = initGame(S.sessions);
+  if (S.game) migrateGame(S.game);
   document.body.classList.toggle('working', !!S.active || !S.profile);
   document.querySelectorAll('#tabs button').forEach((b) => { const on = b.dataset.tab === (SUB[tab] || tab); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   const v = $('#view');
@@ -205,6 +206,8 @@ function render() {
   const key = !S.profile ? 'onb' : S.active ? 'work' : tab;
   if (key !== lastView) window.scrollTo(0, 0);
   lastView = key;
+  const stage = $('#car3d');
+  if (stage) import('./car3d.js').then((m) => m.showCar(stage, S.game.car)).catch(() => stage.classList.add('fail'));
 }
 let lastView = null;
 
@@ -293,14 +296,16 @@ function opt(kind, slot, [v, name, price, lvl = 1], on) {
 function viewGarage() {
   const g = S.game, car = CARS.find((c) => c.id === g.car.model);
   return `${head('Гараж')}
-  <div class="tile garage-hero"><div class="row between"><div><div class="char-name">${esc(car.name)}</div><div class="mu">${esc(car.note)}</div></div>${cash()}</div>${carSvg(g.car)}</div>
+  <div class="tile garage-hero"><div class="row between"><div><div class="char-name">${esc(car.name)}</div><div class="mu">${esc(car.note)}</div></div>${cash()}</div>
+    <div id="car3d" class="car3d"><img class="car-poster" src="cars/${car.id}.webp" alt="${esc(car.name)}"></div><p class="faint" style="text-align:center">Крути пальцем</p></div>
   ${section('Машины')}
   <div class="group">${CARS.map((c) => { const own = g.owned.includes(`car:${c.id}`), on = c.id === g.car.model, locked = !own && level(g.xp).lvl < c.lvl;
-    return `<div class="li tap ${locked ? 'locked' : ''}" data-a="buy" data-k="car" data-slot="model" data-v="${c.id}" role="button"><div class="car-thumb">${carSvg({ ...g.car, model: c.id })}</div>
-      <div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${on ? 'Сейчас твоя' : own ? 'В гараже' : locked ? `Откроется на уровне ${c.lvl}` : esc(c.note)}</div></div>
+    return `<div class="li tap ${locked || !c.ready ? 'locked' : ''}" data-a="buy" data-k="car" data-slot="model" data-v="${c.id}" role="button"><div class="car-thumb">${c.ready ? `<img src="cars/${c.id}.webp" alt="" loading="lazy">` : icon('car', 28)}</div>
+      <div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${!c.ready ? 'Скоро заедет в гараж' : on ? 'Сейчас твоя' : own ? 'В гараже' : locked ? `Откроется на уровне ${c.lvl}` : esc(c.note)}</div></div>
       <span class="v">${on ? icon('check', 18) : own ? '' : locked ? icon('lock', 18) : `${c.price.toLocaleString('ru-RU')}`}</span></div>`; }).join('')}</div>
   ${Object.entries(MODS).map(([slot, m]) => `${section(m.title)}<div class="opts">${m.opts.map((o) => opt('mod', slot, o, g.car[slot] === o[0])).join('')}</div>`).join('')}
-  <p class="faint" style="margin:14px 4px 0">Тюнинг покупается один раз и переезжает на любую машину.</p>`;
+  <p class="faint" style="margin:14px 4px 0">Тюнинг покупается один раз и переезжает на любую машину.</p>
+  <p class="faint credit" style="margin:8px 4px 0">3D-модели: серия TOON от <a href="https://sketchfab.com/LePointBAT" target="_blank" rel="noopener">LePointBAT</a>, лицензия <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. ${CARS.filter((c) => c.ready).map((c) => `<a href="${c.src}" target="_blank" rel="noopener">${esc(c.name)}</a>`).join(', ')}.</p>`;
 }
 function viewStyle() {
   const g = S.game;
@@ -312,6 +317,7 @@ function buy(kind, slot, v) {
   const g = S.game, cat = kind === 'car' ? CARS.map((c) => [c.id, c.name, c.price, c.lvl]) : (kind === 'mod' ? MODS : STYLE)[slot].opts;
   const [, name, price, lvl = 1] = cat.find((o) => o[0] === v);
   const key = `${kind === 'car' ? 'car' : slot}:${v}`;
+  if (kind === 'car' && !CARS.find((c) => c.id === v).ready) { notify('warning'); return; }
   if (!g.owned.includes(key)) {
     if (level(g.xp).lvl < lvl) { notify('error'); return; }
     if (g.cash < price) { notify('error'); modal(`<div class="center">${avatar('serious', 96)}<h2>Не хватает ${(price - g.cash).toLocaleString('ru-RU')} кэша</h2><p class="mu">«${esc(name)}» стоит ${price.toLocaleString('ru-RU')}. Пара тренировок — и заберёшь, брат.</p></div><button class="btn full" data-a="close">Пошёл пахать</button>`); return; }

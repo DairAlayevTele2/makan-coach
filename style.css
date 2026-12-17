@@ -357,8 +357,15 @@ body.working #tabs { display: none; }
 .ava-frame .lvl { position: absolute; right: -4px; bottom: -2px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; display: grid; place-items: center; background: var(--red); color: #fff; font: 700 14px var(--num); box-shadow: 0 0 0 3px var(--ground); }
 .garage-hero { min-height: 0; gap: 6px; background: radial-gradient(90% 70% at 50% 100%, rgba(255, 69, 58, .2), transparent 70%), var(--glass); }
 .garage-hero .cash { margin-top: 0; }
-svg.car { width: 100%; height: auto; display: block; overflow: visible; }
-.car-thumb { width: 92px; flex: none; }
+.car3d { position: relative; aspect-ratio: 16 / 10; margin: 0 -8px; }
+.car3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+/* превью видно, пока грузится 3D, и остаётся, если WebGL недоступен */
+.car-poster { position: absolute; inset: 12% 8%; width: 84%; height: 76%; object-fit: contain; transition: opacity .4s; }
+.car3d.ready .car-poster { opacity: 0; }
+.car3d:not(.ready) canvas { opacity: 0; }
+.credit a { color: inherit; }
+.car-thumb { width: 92px; height: 56px; flex: none; display: grid; place-items: center; color: var(--tx3); }
+.car-thumb img { width: 100%; height: 100%; object-fit: contain; }
 .li.locked { opacity: .55; }
 .opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .opt { display: grid; gap: 2px; text-align: left; min-width: calc(50% - 4px); flex: 1 1 calc(50% - 4px); padding: 10px 14px; border: 0; border-radius: 16px; background: var(--glass); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); transition: transform .2s var(--ease), background .2s var(--ease); }
