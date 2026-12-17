@@ -175,15 +175,17 @@ function greeting() {
   return { mood: 'chill', text: pick(h < 12 ? LINES.morning : h < 18 ? LINES.day : LINES.evening) };
 }
 const coach = (text, mood = 'chill', size = 44) => `<div class="coach">${avatar(mood, size)}<div class="bubble glass">${esc(text)}</div></div>`;
-const head = (title, sub = '') => `<header class="top"><div class="grow"><h1 class="large">${title}</h1>${sub ? `<p class="date">${sub}</p>` : ''}</div></header>`;
+const head = (title, sub = '') => `<header class="top"><div class="grow">${SUB[tab] ? `<button class="back-btn" data-a="go" data-t="${SUB[tab]}">${icon('chevron', 20)}Профиль</button>` : ''}<h1 class="large">${title}</h1>${sub ? `<p class="date">${sub}</p>` : ''}</div></header>`;
 const section = (title, right = '') => `<div class="section"><h2>${title}</h2>${right}</div>`;
 const thumb = (ex, cls = 'thumb') => `<img class="${cls}" src="${img(ex)}" alt="" loading="lazy">`;
 const finisherName = (id) => FINISHERS.find((f) => f.id === id)?.name || '';
 
 // ---------- навигация ----------
 let tab = 'today';
+// подстраницы профиля: в таббаре их нет, подсвечивается «Профиль»
+const SUB = { food: 'profile', learn: 'profile', me: 'profile' };
 // прямая ссылка на раздел: ?tab=food
-{ const q = new URLSearchParams(location.search).get('tab'); if (['today', 'program', 'progress', 'food', 'learn', 'profile'].includes(q)) tab = q; }
+{ const q = new URLSearchParams(location.search).get('tab'); if (['today', 'program', 'progress', 'profile', ...Object.keys(SUB)].includes(q)) tab = q; }
 document.querySelectorAll('#tabs button').forEach((b) => {
   b.insertAdjacentHTML('afterbegin', icon(b.dataset.i));
   b.onclick = () => { tab = b.dataset.tab; haptic(); render(); };
@@ -191,11 +193,11 @@ document.querySelectorAll('#tabs button').forEach((b) => {
 
 function render() {
   document.body.classList.toggle('working', !!S.active || !S.profile);
-  document.querySelectorAll('#tabs button').forEach((b) => { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'); });
+  document.querySelectorAll('#tabs button').forEach((b) => { const on = b.dataset.tab === (SUB[tab] || tab); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   const v = $('#view');
   if (!S.profile) v.innerHTML = viewOnboarding();
   else if (S.active) v.innerHTML = viewWorkout();
-  else v.innerHTML = { today: viewToday, program: viewProgram, progress: viewProgress, food: viewFood, learn: viewLearn, profile: viewProfile }[tab]();
+  else v.innerHTML = { today: viewToday, program: viewProgram, progress: viewProgress, profile: viewProfile, food: viewFood, learn: viewLearn, me: viewMe }[tab]();
   // наверх — только при смене экрана, а не при каждой отметке подхода
   const key = !S.profile ? 'onb' : S.active ? 'work' : tab;
   if (key !== lastView) window.scrollTo(0, 0);
@@ -241,8 +243,14 @@ function viewOnboarding() {
 function viewProfile() {
   const p = S.profile;
   const id = tg?.initDataUnsafe?.user?.id;
+  const t = targets(); const kcal = (S.food[today()] || []).reduce((a, f) => a + f.kcal, 0);
+  const row = (to, ic, title, sub) => `<div class="li tap" data-a="go" data-t="${to}" role="button">${icon(ic, 20)}<span class="grow"><div class="t">${title}</div><div class="s">${sub}</div></span>${icon('chevron')}</div>`;
   return `${head('Профиль')}
-  ${profileForm(p)}
+  <div class="group">
+    ${row('me', 'profile', esc(p.name), `${GOALS[p.goal]} · ${p.days} трен. в неделю · ${p.minutes} мин`)}
+    ${row('food', 'food', 'Питание', `Сегодня ${kcal} из ${t.kcal} ккал`)}
+    ${row('learn', 'learn', 'Знания', `${KNOWLEDGE.length} тем с источниками`)}
+  </div>
   ${section('Данные')}
   <div class="group">
     <div class="li"><span class="grow"><div class="t">${cloud ? 'Облако Telegram' : 'Только это устройство'}</div><div class="s">${cloud ? 'Синхронизируется — не пропадёт при смене телефона' : 'Облако доступно, когда приложение открыто из бота'}</div></span></div>
@@ -250,6 +258,10 @@ function viewProfile() {
     <div class="li tap" data-a="export" role="button">${icon('download', 20)}<span class="grow t">Скачать копию</span>${icon('chevron')}</div>
     <div class="li tap" data-a="reset" role="button" style="color:#ff6b61">${icon('trash', 20)}<span class="grow t">Сбросить всё</span></div>
   </div>`;
+}
+
+function viewMe() {
+  return `${head('Обо мне')}${profileForm(S.profile)}`;
 }
 
 // ---------- сегодня ----------
@@ -265,25 +277,11 @@ function sessionsThisWeek() {
   const dow = (new Date().getDay() + 6) % 7;
   return S.sessions.filter((s) => daysAgo(s.date) <= dow).length;
 }
-// мини-график последних значений: линия + мягкая заливка, последняя точка подсвечена
-function spark(vals, color = 'var(--red)') {
-  if (vals.length < 2) return '';
-  const W = 140, H = 42, min = Math.min(...vals), max = Math.max(...vals), span = max - min || 1;
-  const xy = vals.map((v, i) => [(i / (vals.length - 1)) * W, H - 4 - ((v - min) / span) * (H - 8)]);
-  const d = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
-  const [lx, ly] = xy.at(-1);
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d} L${W} ${H} L0 ${H}Z" fill="${color}" opacity=".14"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="${lx}" cy="${ly}" r="3" fill="${color}"/></svg>`;
-}
 function workoutMinutes(day) { return Math.round(day.items.reduce((a, i) => a + i.sets * (i.rest + 45), 0) / 60 + (day.finisher ? 10 : 0)); }
 function viewToday() {
   const g = greeting();
   const day = S.program.days[S.nextDay % S.program.days.length];
-  const wk = sessionsThisWeek(), cw = cycleWeek();
-  const ws = S.weights.slice(-10).map((w) => w.kg);
-  const curW = ws.at(-1) ?? S.profile.weight;
-  const dW = ws.length > 1 ? curW - ws[0] : 0;
-  const t = targets(); const log = S.food[today()] || [];
-  const kcal = log.reduce((a, f) => a + f.kcal, 0), prot = log.reduce((a, f) => a + f.p, 0);
+  const wk = sessionsThisWeek();
   const date = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
   return `<header class="top"><div class="grow"><h1 class="large">Салам, ${esc(S.profile.name)}</h1><p class="date">${date}</p></div></header>
   ${coach(g.text, g.mood)}
@@ -291,35 +289,15 @@ function viewToday() {
     <div class="tile hero-tile span2 fill">
       ${art(exById(day.items[0].ex).img)}
       <div class="row between"><div class="title">${esc(day.title)}</div><span class="pill red">Следующая</span></div>
-      <div class="meta"><span class="pill">${icon('program')}${day.items.length} упр.</span><span class="pill">${icon('timer')}~${workoutMinutes(day)} мин</span>
-        <span class="pill ${cw === 6 ? 'blue' : ''}">${cw === 6 ? 'Разгрузка' : `Неделя ${cw}/6`}</span></div>
+      <div class="meta"><span class="pill">${icon('program')}${day.items.length} упр.</span><span class="pill">${icon('timer')}~${workoutMinutes(day)} мин</span></div>
       <div class="head-gap"></div>
       <div class="ex-strip">${day.items.slice(1).map((i) => `<img src="${img(exById(i.ex))}" alt="${esc(exById(i.ex).name)}" loading="lazy">`).join('')}</div>
       <button class="btn full" data-a="start">${icon('play')}Начать</button>
     </div>
-    <div class="tile fill">${art('jump-rope')}
-      <div class="t-head">${icon('target', 18)}Неделя</div>
-      <div class="num mid">${wk}<small>из ${S.profile.days}</small></div>
+    <div class="tile fill span2 week-tile">${art('jump-rope')}
+      <div class="t-head">${icon('target', 18)}Эта неделя</div>
+      <div class="num mid">${wk}<small>из ${S.profile.days} тренировок</small></div>
       ${weekStrip()}
-    </div>
-    <div class="tile fill blue tap" data-a="go" data-t="progress" role="button">${art('farmers-walk')}
-      <div class="t-head blue">${icon('scale', 18)}Вес</div>
-      <div class="num mid">${fmt(curW)}<small>кг</small></div>
-      ${ws.length > 1 ? spark(ws, '#5aa9ff') : '<div class="t-foot">Взвешивайся утром натощак</div>'}
-    </div>
-    <div class="tile fill amber tap" data-a="go" data-t="food" role="button">${art('high-knees')}
-      <div class="t-head amber">${icon('food', 18)}Калории</div>
-      <div class="num mid">${kcal}<small>/ ${t.kcal}</small></div>
-      <div class="bar low" style="margin-top:auto"><i style="width:${Math.min(100, (kcal / t.kcal) * 100)}%"></i></div>
-    </div>
-    <div class="tile fill green tap" data-a="go" data-t="food" role="button">${art('biceps-curl')}
-      <div class="t-head green">${icon('target', 18)}Белок</div>
-      <div class="num mid">${prot}<small>/ ${t.protein} г</small></div>
-      <div class="bar ok" style="margin-top:auto"><i style="width:${Math.min(100, (prot / t.protein) * 100)}%"></i></div>
-    </div>
-    <div class="tile span2" style="min-height:0">
-      <div class="row between"><div class="t-head">${icon('scale', 18)}Взвешивание</div>${dW ? `<span class="faint">${dW > 0 ? '+' : ''}${fmt(dW)} кг за ${ws.length} записей</span>` : ''}</div>
-      <div class="row"><input id="wIn" type="number" step="0.1" inputmode="decimal" placeholder="${fmt(curW)}" aria-label="Вес сегодня, кг"><button class="btn sec" data-a="weigh" style="height:48px">Записать</button></div>
     </div>
   </div>`;
 }
@@ -465,7 +443,7 @@ function viewProgram() {
       <p class="mu">С каждой неделей подходы ближе к отказу, шестая — лёгкая. <a data-a="learn" data-id="failure">Почему так</a></p>
     </div>
   </div>
-  ${pr.days.map((d, di) => `${section(esc(d.title), `<button class="btn sm tint" data-a="startday" data-d="${di}">${icon('play')}Начать</button>`)}
+  ${pr.days.map((d, di) => `${section(esc(d.title), di === S.nextDay % pr.days.length ? '<span class="pill red">Следующая</span>' : '')}
     <div class="group">${d.items.map((it) => { const ex = exById(it.ex); return `<div class="li tap" data-a="photoex" data-id="${ex.id}" role="button">${thumb(ex)}
       <div class="grow"><div class="t">${esc(ex.name)}</div><div class="s">${esc(ex.eq)}</div></div><span class="v">${it.sets}×${it.reps[0]}–${it.reps[1]}</span></div>`; }).join('')}
     ${d.finisher ? `<div class="li"><span class="t-head" style="color:#ff6b61">${icon('today', 20)}</span><div class="grow"><div class="t">Финишер</div><div class="s">${esc(finisherName(d.finisher))}</div></div></div>` : ''}</div>`).join('')}
@@ -509,14 +487,16 @@ function viewProgress() {
   <div class="bento">
     <div class="tile fill">${art('box-jump')}<div class="t-head red">${icon('today', 18)}Тренировок</div><div class="num big">${S.sessions.length}</div><div class="t-foot">${Math.round(minutes / 60)} ч в зале</div></div>
     <div class="tile fill green">${art('burpees')}<div class="t-head green">${icon('check', 18)}Подходов</div><div class="num big">${totalSets}</div><div class="t-foot">всего отмечено</div></div>
-    <div class="tile span2"><div class="row between"><div class="t-head blue">${icon('scale', 18)}Вес тела</div><span class="num" style="font-size:20px">${fmt(curW)} <span class="faint">кг</span></span></div>${chart(S.weights.map((w) => ({ y: w.kg })), ' кг', '#5aa9ff')}</div>
+    <div class="tile span2"><div class="row between"><div class="t-head blue">${icon('scale', 18)}Вес тела</div><span class="num" style="font-size:20px">${fmt(curW)} <span class="faint">кг</span></span></div>
+      ${p.targetWeight ? `<div><div class="row between faint" style="margin-bottom:6px"><span>Цель ${fmt(p.targetWeight)} кг</span><span>${fmt(Math.abs(p.targetWeight - curW))} кг осталось</span></div><div class="bar blue"><i style="width:${Math.max(0, Math.min(100, p.targetWeight === p.weight ? 100 : ((curW - p.weight) / (p.targetWeight - p.weight)) * 100))}%"></i></div></div>` : ''}
+      ${chart(S.weights.map((w) => ({ y: w.kg })), ' кг', '#5aa9ff')}
+      <div class="row"><input id="wIn" type="number" step="0.1" inputmode="decimal" placeholder="Вес сегодня, кг" aria-label="Вес сегодня, кг"><button class="btn sec" data-a="weigh" style="height:48px">Записать</button></div></div>
+    ${trendTile()}
     <div class="tile span2"><div class="t-head amber">${icon('trophy', 18)}Сила · расчётный максимум</div>
       ${doneEx.length ? `<select id="pEx" aria-label="Упражнение">${doneEx.map((id) => `<option value="${id}" ${id === progEx ? 'selected' : ''}>${esc(exById(id).name)}</option>`).join('')}</select>${chart(exPts, ' кг', '#ffd60a')}` : '<p class="empty">Сделай первую тренировку — тут появятся графики.</p>'}</div>
   </div>
-  ${section('Цели')}
+  ${section('Цели по силе')}
   <div class="group">
-    ${p.targetWeight ? goalRow('Вес тела', curW, p.weight, p.targetWeight, 'кг') : ''}
-    ${goalRow('Тренировки на этой неделе', sessionsThisWeek(), 0, p.days, '')}
     ${S.goals.map((g, gi) => goalRow(exById(g.ex).name, best(g.ex), g.start, g.target, 'кг', `<button class="icon-btn" data-a="delgoal" data-g="${gi}" aria-label="Удалить цель">${icon('close')}</button>`)).join('')}
     <div class="li"><div class="grow"><select id="gEx" aria-label="Упражнение для цели">${EXERCISES.filter((e) => !e.bodyweight && e.step > 0).map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select>
       <div class="goal-add"><input id="gT" type="number" inputmode="decimal" placeholder="Цель, кг" aria-label="Целевой вес"><button class="icon-btn" data-a="addgoal" aria-label="Добавить цель" style="width:48px;height:48px;background:var(--red)">${icon('plus')}</button></div>
@@ -574,7 +554,7 @@ function viewFood() {
   const low = log.length && h >= 15 && prot < t.protein * 0.5;
   const line = low ? LINES.food_low_protein[0] : log.length ? LINES.food_ok[0] : 'Записывай всё, что ешь, брат. Без учёта — это гадание.';
   const left = t.kcal - kcal;
-  return `${head('Еда')}
+  return `${head('Питание')}
   ${coach(line, low ? 'serious' : 'chill')}
   <div class="bento">
     <div class="tile span2">
@@ -586,7 +566,6 @@ function viewFood() {
     <div class="tile fill green">${art('biceps-curl')}<div class="t-head green">${icon('target', 18)}Белок</div><div class="num mid">${prot}<small>/ ${t.protein} г</small></div><div class="bar ok" style="margin-top:auto"><i style="width:${Math.min(100, (prot / t.protein) * 100)}%"></i></div></div>
     <div class="tile fill blue">${art('jumping-jacks')}<div class="t-head blue">${icon('drop', 18)}Вода</div><div class="num mid">${fmt(water * 0.25)}<small>л</small></div>
       <div class="row" style="margin-top:auto"><button class="icon-btn" data-a="water" data-d="-1" aria-label="Убрать стакан">${icon('minus')}</button><button class="btn sm sec grow" data-a="water" data-d="1">${icon('plus')}Стакан</button></div></div>
-    ${trendTile()}
   </div>
   ${section('Быстро добавить')}
   <div class="food-chips">${FOODS.map((f, i) => `<button data-a="food" data-i="${i}">${esc(f.name)} <span class="k">${f.kcal}</span></button>`).join('')}</div>
@@ -632,7 +611,6 @@ document.addEventListener('click', (e) => {
   const A = S.active;
   switch (a) {
     case 'start': startWorkout(); break;
-    case 'startday': startWorkout(+d); break;
     case 'cancel': if (confirm('Выйти без сохранения?')) { S.active = null; save(); liveTick(); render(); } break;
     case 'tick': {
       const set = A.items[x].sets[s];
