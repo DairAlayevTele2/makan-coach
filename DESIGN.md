@@ -136,7 +136,7 @@ Ground → card (soft shadow) → floating glass (bigger shadow, blur). Presses 
 
 ## 3D
 
-The garage renders the TOON cars in a white studio: neutral key light, cool rim light, light hemisphere, soft blob shadow. The race is a daylight scene: pale sky and fog #e9edf2, white and grey blocks, dark asphalt with white lane markings, frosted HUD.
+The garage renders the TOON cars in a white studio: neutral key light, cool rim light, light hemisphere, soft blob shadow. The race is a daylight scene: pale sky and fog #e9edf2, white and grey blocks, dark asphalt with white lane markings, frosted HUD. Race controls sit on frosted white keys: steering arrows bottom-left, speedometer with nitro bar in the middle, brake and a taller gas pedal bottom-right with the N₂O button above. A pressed key turns black; gas turns green and brake turns red.
 
 ## Do and don't
 

@@ -38,10 +38,10 @@ export const frame = (lvl) => (lvl >= 7 ? 'gold' : lvl >= 5 ? 'silver' : lvl >= 
 // машины — серия TOON от LePointBAT (Sketchfab, CC BY 4.0), модели в cars/<id>.glb
 const SF = 'https://sketchfab.com/3d-models/';
 export const CARS = [
-  { id: 'ae86', name: 'Toyota AE86', price: 0, lvl: 1, note: 'Легенда горных дрифтов', src: SF + '0bd7f0023fda4039acc79d7e342ca15a' },
-  { id: 'supra', name: 'Toyota Supra MK4', price: 5000, lvl: 3, note: 'Два турбо и школьные обои', src: SF + '0efd9e771bcc4b78b4065a46c54acb2a' },
-  { id: 'gt3rs', name: 'Porsche 911 GT3 RS', price: 15000, lvl: 5, note: 'Для тех, кто не пропускает ноги', src: SF + 'ad3cb0c4f4f745ae9f5ff2fee0170d51' },
-  { id: 'chiron', name: 'Bugatti Chiron', price: 35000, lvl: 7, note: 'Финальный босс парковки', src: SF + '93472db8f4384038abb1af857f4956a5' },
+  { id: 'ae86', name: 'Toyota AE86', price: 0, lvl: 1, drive: { top: 190, acc: 7, grip: 1 }, note: 'Легенда горных дрифтов', src: SF + '0bd7f0023fda4039acc79d7e342ca15a' },
+  { id: 'supra', name: 'Toyota Supra MK4', price: 5000, lvl: 3, drive: { top: 240, acc: 9, grip: 1.05 }, note: 'Два турбо и школьные обои', src: SF + '0efd9e771bcc4b78b4065a46c54acb2a' },
+  { id: 'gt3rs', name: 'Porsche 911 GT3 RS', price: 15000, lvl: 5, drive: { top: 280, acc: 11, grip: 1.2 }, note: 'Для тех, кто не пропускает ноги', src: SF + 'ad3cb0c4f4f745ae9f5ff2fee0170d51' },
+  { id: 'chiron', name: 'Bugatti Chiron', price: 35000, lvl: 7, drive: { top: 320, acc: 13, grip: 1.1 }, note: 'Финальный босс парковки', src: SF + '93472db8f4384038abb1af857f4956a5' },
 ]
 // тюнинг покупается один раз и ставится на любую машину
 export const MODS = {
@@ -72,6 +72,8 @@ export function initGame(sessions) {
 const OLD = { vaz: 'ae86', priora: 'supra', camry: 'supra', m5: 'gt3rs', g63: 'chiron', evo6: 'supra', r34: 'supra' };
 export function migrateGame(g) {
   g.race ||= { best: 0, day: '', cash: 0 };
+  // с рулём и педалями рекорд считается в очках, а не в метрах — старый рекорд в метрах обнуляем
+  if (!('best2' in g.race)) Object.assign(g.race, { best: 0, best2: 0 });
   g.owned = [...new Set(g.owned.map((k) => (k.startsWith('car:') && OLD[k.slice(4)] ? `car:${OLD[k.slice(4)]}` : k)))];
   g.car.model = OLD[g.car.model] || g.car.model;
   return g;

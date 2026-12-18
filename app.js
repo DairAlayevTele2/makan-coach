@@ -300,7 +300,7 @@ function viewGarage() {
     <div id="car3d" class="car3d"><img class="car-poster" src="cars/${car.id}.webp" alt="${esc(car.name)}"></div><p class="faint" style="text-align:center">Крути пальцем</p></div>
   <div class="tile fill amber race-tile" style="margin-top:var(--gap)">
     <div class="t-head">${icon('bolt', 18)}Гонка «Трафик»</div>
-    <div class="row between"><div><div class="num mid">${g.race.best.toLocaleString('ru-RU')}<small>м рекорд</small></div><div class="t-foot">Обгоняй трафик на своей ${esc(car.name)}. Кэш за гонки: ещё ${raceCashLeft()} сегодня</div></div></div>
+    <div class="row between"><div><div class="num mid">${Math.max(g.race.best, g.race.best2).toLocaleString('ru-RU')}<small>рекорд</small></div><div class="t-foot">Руль, газ, тормоз и нитро на ${esc(car.name)} · до ${car.drive.top} км/ч. Кэш за гонки: ещё ${raceCashLeft()} сегодня</div></div></div>
     <button class="btn full" data-a="race">${icon('play', 18)}Погнали</button></div>
   ${section('Машины')}
   <div class="group">${CARS.map((c) => { const own = g.owned.includes(`car:${c.id}`), on = c.id === g.car.model, locked = !own && level(g.xp).lvl < c.lvl;
@@ -329,18 +329,19 @@ function buy(kind, slot, v) {
   if (kind === 'car') g.car.model = v; else if (kind === 'mod') g.car[slot] = v; else g.style[slot] = v;
   save(); render();
 }
-// гонка: кэш за дистанцию и обгоны впритирку, но не больше RACE_CAP в день — главный заработок всё равно в зале
+// гонка: кэш за очки (1 за каждые 40), но не больше RACE_CAP в день — главный заработок всё равно в зале
 const RACE_CAP = 100;
 const raceCashLeft = () => (S.game.race.day === today() ? RACE_CAP - S.game.race.cash : RACE_CAP);
 function race() {
   const g = S.game;
-  import('./race.js').then((m) => m.startRace({ car: g.car, best: g.race.best, cashLeft: raceCashLeft(),
-    onEnd({ dist, near }) {
-      const r = g.race; if (r.day !== today()) Object.assign(r, { day: today(), cash: 0 });
-      const earned = Math.min(RACE_CAP - r.cash, Math.floor(dist / 100) * 5 + near * 2);
-      const record = dist > r.best; if (record) r.best = dist;
+  const drive = CARS.find((c) => c.id === g.car.model).drive;
+  import('./race.js').then((m) => m.startRace({ car: g.car, drive, best: { one: g.race.best, two: g.race.best2 }, cashLeft: raceCashLeft(),
+    onEnd({ score, mode }) {
+      const r = g.race, k = mode === 'two' ? 'best2' : 'best'; if (r.day !== today()) Object.assign(r, { day: today(), cash: 0 });
+      const earned = Math.min(RACE_CAP - r.cash, Math.floor(score / 40));
+      const record = score > r[k]; if (record) r[k] = score;
       r.cash += earned; g.cash += earned; g.xp += earned; save();
-      return { earned, best: r.best, record, left: RACE_CAP - r.cash };
+      return { earned, best: r[k], record, left: RACE_CAP - r.cash };
     },
     onExit: () => render() })).catch(() => notify('error'));
 }
