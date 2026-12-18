@@ -257,7 +257,7 @@ label:first-child { margin-top: 0; }
 body.working main { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 
 /* ---------- нижняя панель ---------- */
-#tabs { position: fixed; z-index: 6; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(440px, calc(100% - 24px)); display: grid; grid-template-columns: repeat(6, 1fr); padding: 6px; border-radius: 30px; }
+#tabs { position: fixed; z-index: 6; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(440px, calc(100% - 24px)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 6px; border-radius: 30px; }
 #tabs button { position: relative; border: 0; background: none; color: var(--tx2); height: 54px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; letter-spacing: 0; transition: color .2s var(--ease), background .25s var(--ease); }
 #tabs button .ic { width: 23px; height: 23px; }
 #tabs button.on { color: var(--tx); background: rgba(0, 0, 0, .06); }
