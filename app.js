@@ -7,7 +7,7 @@ import { icon } from './icons.js';
 import { reward, liveEarned, level, frame, CARS, MODS, STYLE, initGame, migrateGame } from './game.js';
 
 const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#121318'); tg.setBackgroundColor('#121318'); tg.setBottomBarColor?.('#121318'); } catch {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#f2f2f7'); tg.setBackgroundColor('#f2f2f7'); tg.setBottomBarColor?.('#f2f2f7'); } catch {} }
 const haptic = (t = 'light') => { try { tg?.HapticFeedback?.impactOccurred(t); } catch {} };
 
 // ---------- storage ----------
@@ -270,7 +270,7 @@ function viewProfile() {
     <div class="li"><span class="grow"><div class="t">${cloud ? 'Облако Telegram' : 'Только это устройство'}</div><div class="s">${cloud ? 'Синхронизируется — не пропадёт при смене телефона' : 'Облако доступно, когда приложение открыто из бота'}</div></span></div>
     ${id ? `<div class="li"><span class="grow t">Telegram ID</span><span class="v">${id}</span></div>` : ''}
     <div class="li tap" data-a="export" role="button">${icon('download', 20)}<span class="grow t">Скачать копию</span>${icon('chevron')}</div>
-    <div class="li tap" data-a="reset" role="button" style="color:#ff6b61">${icon('trash', 20)}<span class="grow t">Сбросить всё</span></div>
+    <div class="li tap" data-a="reset" role="button" style="color:var(--red)">${icon('trash', 20)}<span class="grow t">Сбросить всё</span></div>
   </div>`;
 }
 
@@ -431,7 +431,7 @@ function viewWorkout() {
       <div class="ex-actions"><button class="btn sm sec" data-a="addset" data-x="${xi}">${icon('plus')}Подход</button><button class="btn sm sec" data-a="swap" data-x="${xi}">${icon('swap')}Заменить</button></div></section>`; }).join('')}
   ${a.finisher ? `<section class="ex-card"><div class="row between"><div class="grow"><div class="t-head red" style="display:flex;gap:7px;align-items:center;font-weight:600">${icon('today', 18)}Финишер</div>
     <p style="margin-top:6px">${esc(finisherName(a.finisher))}</p></div>
-    <button class="tick" style="${a.finisherDone ? 'background:var(--green);color:#052a10' : ''}" data-a="fin" aria-pressed="${a.finisherDone}" aria-label="Финишер сделан">${icon('check')}</button></div></section>` : ''}
+    <button class="tick" style="${a.finisherDone ? 'background:var(--green);color:#fff' : ''}" data-a="fin" aria-pressed="${a.finisherDone}" aria-label="Финишер сделан">${icon('check')}</button></div></section>` : ''}
   <button class="btn full" data-a="finish" style="margin-top:6px">${icon('check')}Завершить тренировку</button>`;
 }
 
@@ -540,7 +540,7 @@ function viewProgram() {
   ${pr.days.map((d, di) => `${section(esc(d.title), di === S.nextDay % pr.days.length ? '<span class="pill red">Следующая</span>' : '')}
     <div class="group">${d.items.map((it) => { const ex = exById(it.ex); return `<div class="li tap" data-a="photoex" data-id="${ex.id}" role="button">${thumb(ex)}
       <div class="grow"><div class="t">${esc(ex.name)}</div><div class="s">${esc(ex.eq)}</div></div><span class="v">${it.sets}×${it.reps[0]}–${it.reps[1]}</span></div>`; }).join('')}
-    ${d.finisher ? `<div class="li"><span class="t-head" style="color:#ff6b61">${icon('today', 20)}</span><div class="grow"><div class="t">Финишер</div><div class="s">${esc(finisherName(d.finisher))}</div></div></div>` : ''}</div>`).join('')}
+    ${d.finisher ? `<div class="li"><span class="t-head red">${icon('today', 20)}</span><div class="grow"><div class="t">Финишер</div><div class="s">${esc(finisherName(d.finisher))}</div></div></div>` : ''}</div>`).join('')}
   ${section('Подходов в неделю', `<a data-a="learn" data-id="volume">Норма 10–20</a>`)}
   <div class="group">${volRows}</div>
   ${S.profile.level === 'beginner' ? '<p class="faint" style="margin:10px 4px 0">Новичку хватает 6–10 подходов: прогресс идёт и от меньшего объёма.</p>' : ''}
@@ -549,7 +549,7 @@ function viewProgram() {
 }
 
 // ---------- прогресс и цели ----------
-function chart(points, unit = '', color = '#ff453a') {
+function chart(points, unit = '', color = '#ff3b30') {
   if (points.length < 2) return '<p class="empty">Нужно хотя бы 2 записи, чтобы построить график.</p>';
   const W = 320, H = 150, P = 6;
   const ys = points.map((p) => p.y); const min = Math.min(...ys), max = Math.max(...ys), span = max - min || 1;
@@ -557,11 +557,11 @@ function chart(points, unit = '', color = '#ff453a') {
   const d = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
   const [lx, ly] = xy.at(-1);
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="График: от ${fmt(ys[0])} до ${fmt(ys.at(-1))}${unit}">
-    <line x1="0" x2="${W}" y1="18" y2="18" stroke="rgba(255,255,255,.08)"/><line x1="0" x2="${W}" y1="${H - 22}" y2="${H - 22}" stroke="rgba(255,255,255,.08)"/>
+    <line x1="0" x2="${W}" y1="18" y2="18" stroke="rgba(0,0,0,.08)"/><line x1="0" x2="${W}" y1="${H - 22}" y2="${H - 22}" stroke="rgba(0,0,0,.08)"/>
     <path d="${d} L${xy.at(-1)[0]} ${H - 22} L${xy[0][0]} ${H - 22}Z" fill="${color}" opacity=".12"/>
     <path d="${d}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-    <circle cx="${lx}" cy="${ly}" r="4.5" fill="${color}" stroke="#08080b" stroke-width="2"/>
-    <text x="${W}" y="12" text-anchor="end" fill="rgba(235,235,245,.42)" font-size="11">${fmt(max)}${unit}</text><text x="${W}" y="${H - 6}" text-anchor="end" fill="rgba(235,235,245,.42)" font-size="11">${fmt(min)}${unit}</text></svg>`;
+    <circle cx="${lx}" cy="${ly}" r="4.5" fill="${color}" stroke="#fff" stroke-width="2"/>
+    <text x="${W}" y="12" text-anchor="end" fill="#86868b" font-size="11">${fmt(max)}${unit}</text><text x="${W}" y="${H - 6}" text-anchor="end" fill="#86868b" font-size="11">${fmt(min)}${unit}</text></svg>`;
 }
 let progEx = null;
 function viewProgress() {
@@ -583,11 +583,11 @@ function viewProgress() {
     <div class="tile fill green">${art('burpees')}<div class="t-head green">${icon('check', 18)}Подходов</div><div class="num big">${totalSets}</div><div class="t-foot">всего отмечено</div></div>
     <div class="tile span2"><div class="row between"><div class="t-head blue">${icon('scale', 18)}Вес тела</div><span class="num" style="font-size:20px">${fmt(curW)} <span class="faint">кг</span></span></div>
       ${p.targetWeight ? `<div><div class="row between faint" style="margin-bottom:6px"><span>Цель ${fmt(p.targetWeight)} кг</span><span>${fmt(Math.abs(p.targetWeight - curW))} кг осталось</span></div><div class="bar blue"><i style="width:${Math.max(0, Math.min(100, p.targetWeight === p.weight ? 100 : ((curW - p.weight) / (p.targetWeight - p.weight)) * 100))}%"></i></div></div>` : ''}
-      ${chart(S.weights.map((w) => ({ y: w.kg })), ' кг', '#5aa9ff')}
+      ${chart(S.weights.map((w) => ({ y: w.kg })), ' кг', '#007aff')}
       <div class="row"><input id="wIn" type="number" step="0.1" inputmode="decimal" placeholder="Вес сегодня, кг" aria-label="Вес сегодня, кг"><button class="btn sec" data-a="weigh" style="height:48px">Записать</button></div></div>
     ${trendTile()}
     <div class="tile span2"><div class="t-head amber">${icon('trophy', 18)}Сила · расчётный максимум</div>
-      ${doneEx.length ? `<select id="pEx" aria-label="Упражнение">${doneEx.map((id) => `<option value="${id}" ${id === progEx ? 'selected' : ''}>${esc(exById(id).name)}</option>`).join('')}</select>${chart(exPts, ' кг', '#ffd60a')}` : '<p class="empty">Сделай первую тренировку — тут появятся графики.</p>'}</div>
+      ${doneEx.length ? `<select id="pEx" aria-label="Упражнение">${doneEx.map((id) => `<option value="${id}" ${id === progEx ? 'selected' : ''}>${esc(exById(id).name)}</option>`).join('')}</select>${chart(exPts, ' кг', '#ff9500')}` : '<p class="empty">Сделай первую тренировку — тут появятся графики.</p>'}</div>
   </div>
   ${section('Цели по силе')}
   <div class="group">

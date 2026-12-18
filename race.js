@@ -4,20 +4,18 @@ import { THREE, LEN, getCar, apply, trafficCar } from './car3d.js';
 
 const LANE = 1.15, LANES = [-1.5, -0.5, 0.5, 1.5].map((k) => k * LANE);
 const TRAFFIC = ['ae86', 'supra'];
-const COLORS = [0xd8342a, 0x2c5fdc, 0xf2b705, 0x27b257, 0xf4f2ec, 0x26272e, 0xff7a1a, 0x7c3aed];
-const SKY = 0x1a1d2b;
+const COLORS = [0xff3b30, 0x007aff, 0xf5f5f7, 0x1d1d1f, 0x8e8e93, 0xff9f0a, 0x34c759, 0xd1d1d6];
+const SKY = 0xe9edf2;
 const tg = window.Telegram?.WebApp;
 const buzz = (k) => { try { k === 'crash' ? tg?.HapticFeedback?.notificationOccurred('error') : tg?.HapticFeedback?.impactOccurred(k); } catch {} };
 
-// полотно: асфальт, пунктир между полосами, сплошные по краям, красно-белые бордюры
+// полотно: асфальт, белый пунктир между полосами, сплошные по краям, светлые обочины
 function roadTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 256;
   const g = c.getContext('2d'), W = 256, road = W * (4 * LANE) / (4 * LANE + 0.9), x0 = (W - road) / 2;
-  g.fillStyle = '#c9c2b4'; g.fillRect(0, 0, W, 256);
-  for (let y = 0; y < 256; y += 64) { g.fillStyle = '#d8342a'; g.fillRect(0, y, x0, 32); g.fillRect(W - x0, y, x0, 32); }
-  g.fillStyle = '#2b2d36'; g.fillRect(x0, 0, road, 256);
-  g.fillStyle = '#f2b705'; g.fillRect(x0 + 4, 0, 5, 256); g.fillRect(W - x0 - 9, 0, 5, 256);
-  g.fillStyle = '#f4f2ec';
+  g.fillStyle = '#d5d9df'; g.fillRect(0, 0, W, 256);
+  g.fillStyle = '#45484f'; g.fillRect(x0, 0, road, 256);
+  g.fillStyle = '#ffffff'; g.fillRect(x0 + 4, 0, 4, 256); g.fillRect(W - x0 - 8, 0, 4, 256);
   for (let i = 1; i < 4; i++) { const x = x0 + (road / 4) * i - 2.5; g.fillRect(x, 0, 5, 110); }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
@@ -40,8 +38,8 @@ export async function startRace(opts) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, 38, 92);
-  const key = new THREE.DirectionalLight(0xfff2e0, 2.6); key.position.set(3, 6, 2);
-  scene.add(key, new THREE.HemisphereLight(0xdfe6ff, 0x2a2420, 1.3));
+  const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 6, 2);
+  scene.add(key, new THREE.HemisphereLight(0xffffff, 0xb8bcc4, 1.4));
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 140);
 
   // дорога и обочины
@@ -49,11 +47,11 @@ export async function startRace(opts) {
   tex.repeat.set(1, 220 / 9);
   const road = new THREE.Mesh(new THREE.PlaneGeometry(roadW, 220), new THREE.MeshBasicMaterial({ map: tex }));
   road.rotation.x = -Math.PI / 2; road.position.z = -90; scene.add(road);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 220), new THREE.MeshBasicMaterial({ color: 0x15171f }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 220), new THREE.MeshBasicMaterial({ color: 0xe3e6eb }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.01, -90); scene.add(ground);
-  // кварталы по краям: плоские цветные коробки, крутятся по кругу
+  // кварталы по краям: белые и серые коробки, крутятся по кругу
   const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), 64);
-  const bm = new THREE.Matrix4(), bpal = [0x2b2f3d, 0x34384a, 0x3c2a33, 0x24324a, 0x4a3a1e].map((c) => new THREE.Color(c)), bz = [];
+  const bm = new THREE.Matrix4(), bpal = [0xffffff, 0xf2f2f7, 0xe5e5ea, 0xd8dbe0, 0xc9cdd3].map((c) => new THREE.Color(c)), bz = [];
   for (let i = 0; i < 64; i++) {
     const side = i % 2 ? 1 : -1, h = 1.5 + Math.random() * 6, w = 2 + Math.random() * 3;
     bz.push({ side, h, w, d: 3 + Math.random() * 3, x: side * (roadW / 2 + 1.6 + w / 2 + Math.random() * 2), z: -Math.floor(i / 2) * 7 });

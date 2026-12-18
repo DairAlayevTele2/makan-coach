@@ -27,10 +27,10 @@ function init() {
   scene = new THREE.Scene();
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.45;
-  // тёплый ключевой свет и красный контровой — как у фигур упражнений
-  const key = new THREE.DirectionalLight(0xfff2e0, 2.4); key.position.set(3, 5, -2);
-  const rim = new THREE.DirectionalLight(0xff453a, 2.2); rim.position.set(-3, 2, 4);
-  scene.add(key, rim, new THREE.HemisphereLight(0xffffff, 0x1a1a20, 0.9));
+  // светлая студия: мягкий ключевой свет и холодный контровой
+  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 5, -2);
+  const rim = new THREE.DirectionalLight(0xdfe8ff, 1.4); rim.position.set(-3, 2, 4);
+  scene.add(key, rim, new THREE.HemisphereLight(0xffffff, 0xc9ccd2, 1.1));
   camera = new THREE.PerspectiveCamera(28, 1, 0.05, 50);
   controls = new OrbitControls(camera, renderer.domElement);
   Object.assign(controls, { enableZoom: false, enablePan: false, enableDamping: true, autoRotate: true, autoRotateSpeed: 1.4, rotateSpeed: 0.7 });
@@ -108,7 +108,7 @@ function prep(id, { scene: root }) {
   const sp = wing(W, L); sp.scale.setScalar(1 / bs); sp.position.copy(body.worldToLocal((hit?.point || new THREE.Vector3(0, size.y * 0.6, L * 0.41)).clone()));
   body.add(sp);
 
-  const shadow = floor(blob('0,0,0', 0.6), W * 1.7, L * 1.25, 0.002);
+  const shadow = floor(blob('0,0,0', 0.45), W * 1.7, L * 1.25, 0.002);
   const neon = floor(blob('255,255,255', 1), W * 1.6, L * 1.15, 0.004, true);
   const car = new THREE.Group(); car.add(root, shadow, neon);
   const rims = mats.Rims && [...mats.Rims][0].color.clone();

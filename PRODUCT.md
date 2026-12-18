@@ -35,7 +35,7 @@ Telegram Mini App (WebApp SDK: theme, haptics, CloudStorage). Hosted on GitHub P
 ## Brand Commitments
 
 - Makan persona and voice: short informal lines, "брат", no song lyrics.
-- Owner pinned the visual reference (2026-12-17): match the TOON cartoon cars in the garage — dark ground, flat cel-shaded panels, car-paint colours, chunky press buttons. Replaces the earlier Apple/Tesla liquid-glass look.
+- Owner pinned the visual reference (2026-12-18): clean white Apple / Tesla app style — light grey ground, white cards with soft shadows, SF type, black pill buttons, iOS system colours. Replaces the dark TOON cartoon look (2026-12-17).
 
 ## Evidence on Hand
 
